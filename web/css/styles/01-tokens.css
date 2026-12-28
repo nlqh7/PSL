@@ -1,0 +1,274 @@
+/* ==========================================================================
+   GearForge — Create 6.0 本地服务端桌面客户端样式表 (styles.css · v4)
+   视觉方案：澄明仪盘 · Precision Daylight Desk（冷白分层 + 精密工程仪盘）
+   目标环境：Chromium 158 | 窗口 1380x880 (最小 1040x680) | 纯 CSS 零外链
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Design Tokens — Daylight Instrument (Light Theme Default)
+   -------------------------------------------------------------------------- */
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+
+  /* 建筑明度阶梯（去阴影后仍可分辨前后层级） */
+  --gf-bg-sidebar: #e4e9f1;
+  --gf-bg-canvas: #eef1f6;
+  --gf-bg-surface: #ffffff;
+  --gf-bg-surface-2: #f4f6fa;
+  --gf-bg-surface-3: #e7ecf3;
+  --gf-bg-hover: rgba(20, 29, 46, 0.048);
+  --gf-bg-active: rgba(29, 86, 200, 0.085);
+  --gf-bg-scrim: rgba(15, 22, 36, 0.34);
+
+  /* 单一顶光结构边与分隔线 */
+  --gf-border: rgba(20, 29, 46, 0.11);
+  --gf-border-hairline: rgba(20, 29, 46, 0.075);
+  --gf-border-strong: rgba(20, 29, 46, 0.19);
+  --gf-border-card: rgba(20, 29, 46, 0.10);
+  --gf-edge-top: rgba(255, 255, 255, 0.88);
+  --gf-edge-bottom: rgba(20, 29, 46, 0.13);
+
+  /* 蓝图墨色层级（满足小字对比度） */
+  --gf-text-1: #141a24;
+  --gf-text-2: #465366;
+  --gf-text-3: #647285;
+  --gf-text-inv: #ffffff;
+
+  /* 单光谱主强调色（精密钴蓝，仅用于唯一主操作与激活态） */
+  --gf-accent: #1d56c8;
+  --gf-accent-hover: #1746a6;
+  --gf-accent-active: #123887;
+  --gf-accent-soft: rgba(29, 86, 200, 0.085);
+  --gf-accent-soft-2: rgba(29, 86, 200, 0.145);
+  --gf-accent-ring: rgba(29, 86, 200, 0.28);
+
+  /* GearForge / Create 6.0 专属微距黄铜印记（极克制点缀） */
+  --gf-brass: #9e6b24;
+  --gf-brass-bright: #d4a353;
+  --gf-brass-soft: rgba(158, 107, 36, 0.11);
+
+  /* 服务端四态语义色（收束彩度，配合几何形状多通道编码） */
+  --gf-st-stopped: #5d6a7c;
+  --gf-st-stopped-bg: #eef1f6;
+  --gf-st-stopped-border: rgba(93, 106, 124, 0.30);
+
+  --gf-st-starting: #b3620a;
+  --gf-st-starting-bg: #fdf5e7;
+  --gf-st-starting-border: rgba(179, 98, 10, 0.34);
+
+  --gf-st-running: #117a57;
+  --gf-st-running-bg: #eaf6f1;
+  --gf-st-running-border: rgba(17, 122, 87, 0.30);
+
+  --gf-st-stopping: #be4a19;
+  --gf-st-stopping-bg: #fcf0ea;
+  --gf-st-stopping-border: rgba(190, 74, 25, 0.34);
+
+  /* 功能语义色 */
+  --gf-ok: #117a57;
+  --gf-ok-soft: rgba(17, 122, 87, 0.10);
+  --gf-warn: #b3620a;
+  --gf-warn-soft: rgba(179, 98, 10, 0.11);
+  --gf-danger: #be2e2e;
+  --gf-danger-hover: #a12323;
+  --gf-danger-active: #841b1b;
+  --gf-danger-soft: rgba(190, 46, 46, 0.095);
+  --gf-info: #156d9c;
+  --gf-info-soft: rgba(21, 109, 156, 0.10);
+
+  /* 独立日志页深炭控制台（Page 7 专用） */
+  --gf-term-bg: #111620;
+  --gf-term-bar: #171d29;
+  --gf-term-border: rgba(255, 255, 255, 0.09);
+  --gf-term-text: #d6dfeb;
+  --gf-term-muted: #7d8ba0;
+  --gf-term-info: #7ab3ff;
+  --gf-term-warn: #f5b942;
+  --gf-term-error: #f47575;
+  --gf-term-cmd: #42c997;
+
+  /* 品牌机械铭牌底材 */
+  --gf-emblem-bg: #1d2432;
+  --gf-emblem-bg-2: #273144;
+
+  /* 极低噪点工程点阵纹（仅用于主控面板局部微肌理） */
+  --gf-grid-dot: rgba(20, 29, 46, 0.055);
+
+  /* 字体栈 */
+  --gf-font-sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+  --gf-font-display: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+  --gf-font-mono: "Cascadia Mono", "Consolas", "Microsoft YaHei UI", ui-monospace, monospace;
+
+  /* 字号与层级跨度 */
+  --gf-text-xs: 11.5px;
+  --gf-text-sm: 12.5px;
+  --gf-text-md: 13.5px;
+  --gf-text-lg: 15.5px;
+  --gf-text-xl: 20px;
+  --gf-text-2xl: 26px;
+
+  /* 邻近性间距尺（组内 4-8px，组间 20-24px） */
+  --gf-sp-1: 4px;
+  --gf-sp-2: 8px;
+  --gf-sp-3: 12px;
+  --gf-sp-4: 16px;
+  --gf-sp-5: 20px;
+  --gf-sp-6: 24px;
+  --gf-sp-8: 32px;
+
+  /* 精炼工业圆角（收敛大泡沫感） */
+  --gf-r-sm: 5px;
+  --gf-r-md: 7px;
+  --gf-r-lg: 10px;
+  --gf-r-xl: 12px;
+  --gf-r-pill: 999px;
+
+  /* 接触暗部遮蔽（AO）与顶光斜面，弃用大面积弥散阴影 */
+  --gf-sh-plate:
+    inset 0 1px 0 var(--gf-edge-top),
+    0 1px 1px rgba(20, 29, 46, 0.055),
+    0 2px 5px -2px rgba(20, 29, 46, 0.045);
+  --gf-sh-xs:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 1px 1px rgba(20, 29, 46, 0.06);
+  --gf-sh-sm: var(--gf-sh-plate);
+  --gf-sh-md:
+    inset 0 1px 0 var(--gf-edge-top),
+    0 4px 12px -2px rgba(20, 29, 46, 0.11),
+    0 1px 2px rgba(20, 29, 46, 0.08);
+  --gf-sh-lg:
+    inset 0 1px 0 var(--gf-edge-top),
+    0 14px 34px -6px rgba(15, 22, 36, 0.22),
+    0 2px 6px rgba(15, 22, 36, 0.10);
+  --gf-sh-inset: inset 0 1px 2px rgba(20, 29, 46, 0.075);
+  --gf-sh-btn-primary:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.20),
+    0 1px 2px rgba(20, 29, 46, 0.16);
+  --gf-sh-btn-danger:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 1px 2px rgba(20, 29, 46, 0.16);
+
+  /* 克制无过冲物理节律 */
+  --gf-dur-fast: 100ms;
+  --gf-dur-base: 160ms;
+  --gf-dur-panel: 150ms;
+  --gf-dur-dialog: 180ms;
+  --gf-dur-roll: 200ms;
+  --gf-dur-highlight: 1150ms;
+  --gf-ease-out: cubic-bezier(0.2, 0.85, 0.3, 1);
+  --gf-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --gf-ease-snap: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+  /* 图标尺度 */
+  --gf-icon-sm: 15px;
+  --gf-icon-md: 17px;
+  --gf-icon-lg: 20px;
+  --gf-icon-stroke: 1.75;
+
+  /* 壳层度量 */
+  --gf-sidebar-w: 220px;
+  --gf-topbar-h: 56px;
+  --gf-pad-x: 24px;
+}
+
+/* --------------------------------------------------------------------------
+   1.1 Dark Theme Tokens — Night Instrument (海拔提亮分层)
+   -------------------------------------------------------------------------- */
+[data-theme="dark"],
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --gf-bg-sidebar: #0e1118;
+  --gf-bg-canvas: #131720;
+  --gf-bg-surface: #1a202c;
+  --gf-bg-surface-2: #202736;
+  --gf-bg-surface-3: #283144;
+  --gf-bg-hover: rgba(255, 255, 255, 0.055);
+  --gf-bg-active: rgba(91, 146, 245, 0.15);
+  --gf-bg-scrim: rgba(4, 7, 13, 0.66);
+
+  --gf-border: rgba(255, 255, 255, 0.095);
+  --gf-border-hairline: rgba(255, 255, 255, 0.065);
+  --gf-border-strong: rgba(255, 255, 255, 0.17);
+  --gf-border-card: rgba(255, 255, 255, 0.09);
+  --gf-edge-top: rgba(255, 255, 255, 0.065);
+  --gf-edge-bottom: rgba(0, 0, 0, 0.45);
+
+  --gf-text-1: #e9eef6;
+  --gf-text-2: #9eaac0;
+  --gf-text-3: #717f96;
+  --gf-text-inv: #ffffff;
+
+  --gf-accent: #4c86f0;
+  --gf-accent-hover: #3b76e3;
+  --gf-accent-active: #2e65cf;
+  --gf-accent-soft: rgba(76, 134, 240, 0.14);
+  --gf-accent-soft-2: rgba(76, 134, 240, 0.22);
+  --gf-accent-ring: rgba(76, 134, 240, 0.36);
+
+  --gf-brass: #cfa055;
+  --gf-brass-bright: #e3b86e;
+  --gf-brass-soft: rgba(207, 160, 85, 0.14);
+
+  --gf-st-stopped: #8e9cb2;
+  --gf-st-stopped-bg: rgba(142, 156, 178, 0.11);
+  --gf-st-stopped-border: rgba(142, 156, 178, 0.28);
+
+  --gf-st-starting: #ebb043;
+  --gf-st-starting-bg: rgba(235, 176, 67, 0.12);
+  --gf-st-starting-border: rgba(235, 176, 67, 0.32);
+
+  --gf-st-running: #3ec994;
+  --gf-st-running-bg: rgba(62, 201, 148, 0.12);
+  --gf-st-running-border: rgba(62, 201, 148, 0.30);
+
+  --gf-st-stopping: #ef8a52;
+  --gf-st-stopping-bg: rgba(239, 138, 82, 0.13);
+  --gf-st-stopping-border: rgba(239, 138, 82, 0.32);
+
+  --gf-ok: #3ec994;
+  --gf-ok-soft: rgba(62, 201, 148, 0.13);
+  --gf-warn: #ebb043;
+  --gf-warn-soft: rgba(235, 176, 67, 0.13);
+  --gf-danger: #eb6b6b;
+  --gf-danger-hover: #dc5252;
+  --gf-danger-active: #c53d3d;
+  --gf-danger-soft: rgba(235, 107, 107, 0.13);
+  --gf-info: #53b5e6;
+  --gf-info-soft: rgba(83, 181, 230, 0.13);
+
+  --gf-term-bg: #0c1017;
+  --gf-term-bar: #131823;
+
+  --gf-emblem-bg: #252e40;
+  --gf-emblem-bg-2: #2f3a50;
+  --gf-grid-dot: rgba(255, 255, 255, 0.045);
+
+  --gf-sh-plate:
+    inset 0 1px 0 var(--gf-edge-top),
+    0 1px 2px rgba(0, 0, 0, 0.34);
+  --gf-sh-xs:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.30);
+  --gf-sh-sm: var(--gf-sh-plate);
+  --gf-sh-md:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 22px -4px rgba(0, 0, 0, 0.48),
+    0 1px 3px rgba(0, 0, 0, 0.36);
+  --gf-sh-lg:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 18px 42px -6px rgba(0, 0, 0, 0.62);
+  --gf-sh-inset: inset 0 1px 2px rgba(0, 0, 0, 0.38);
+  --gf-sh-btn-primary:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+    0 1px 3px rgba(0, 0, 0, 0.32);
+  --gf-sh-btn-danger:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+    0 1px 3px rgba(0, 0, 0, 0.32);
+}
+

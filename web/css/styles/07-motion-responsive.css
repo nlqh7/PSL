@@ -1,0 +1,225 @@
+/* --------------------------------------------------------------------------
+   20. Keyframes (克制收敛、状态驱动)
+   -------------------------------------------------------------------------- */
+@keyframes gf-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gf-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gf-dialog-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@keyframes gf-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gf-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes gf-item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gf-roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(55%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gf-roll-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-55%);
+  }
+}
+
+@keyframes gf-acted-flash {
+  0% {
+    box-shadow: inset 3px 0 0 var(--gf-accent);
+    background-color: var(--gf-accent-soft);
+  }
+  65% {
+    box-shadow: inset 3px 0 0 var(--gf-accent);
+    background-color: var(--gf-accent-soft);
+  }
+  100% {
+    box-shadow: inset 0 0 0 transparent;
+  }
+}
+
+@keyframes gf-brake-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes gf-hatch-forward {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 28px 0;
+  }
+}
+
+@keyframes gf-hatch-reverse {
+  from {
+    background-position: 28px 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes gf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gf-toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   21. Viewport Adaptation (1040x680 ~ 1380x880)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1180px) {
+  :root,
+  html[data-theme="light"],
+  [data-theme="dark"],
+  html[data-theme="dark"] {
+    --gf-sidebar-w: 200px;
+    --gf-pad-x: 18px;
+  }
+
+  .gf-view {
+    padding: 16px var(--gf-pad-x) 20px;
+  }
+
+  .gf-grid--4,
+  .gf-mods-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 2x2 折行时维护干净的内部十字刻度线 */
+  .gf-p-overview .gf-metric:nth-child(2n),
+  .gf-mods-summary .gf-mod-stat:nth-child(2n) {
+    border-right: none;
+  }
+
+  .gf-p-overview .gf-metric:nth-child(-n + 2),
+  .gf-mods-summary .gf-mod-stat:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--gf-border-hairline);
+  }
+
+  .gf-hero-card,
+  .gf-invite-hero,
+  .gf-world-banner {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .gf-hero-controls {
+    padding-left: 0;
+    border-left: none;
+    padding-top: 12px;
+    border-top: 1px solid var(--gf-border-hairline);
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   22. Accessibility: prefers-reduced-motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  #app[data-server-status="starting"] .gf-brand-mark .gf-icon,
+  #app[data-server-status="running"] .gf-brand-mark .gf-icon,
+  #app[data-server-status="stopping"] .gf-brand-mark .gf-icon {
+    animation: none !important;
+  }
+}

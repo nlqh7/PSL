@@ -1,0 +1,136 @@
+/* ==========================================================================
+   10-motion-kit.css — 独立 UI 动效样式层（与业务样式、09-pcl-clean.css 解耦）
+   原则：PCL 原生手感——平移直上 + 柔和曲线、退场比进场短、无高斯蒙版、不顶位移、
+   全部跟随系统 prefers-reduced-motion，不新增设置开关。
+   ========================================================================== */
+
+/* 1) 切页：接管 09-pcl-clean 的 CSS animation，改由 23-motion-kit.js 用 WAAPI 驱动（可打断、覆盖 #view-instances） */
+.gf-view.is-active,
+.gf-viewport > .v7-native-view.is-active,
+#view-instances.is-active {
+  animation: none !important;
+}
+
+/* 2) 侧栏选中胶囊（GPU transform 滑动；激活后原按钮背景交由胶囊承担） */
+#v7-side .v7-side-scroll { position: relative; }
+.v7-nav-active-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 36px;
+  border-radius: 3px;
+  background: #eaf2fe;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 1;
+  will-change: transform;
+  transition:
+    transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 160ms ease,
+    background-color 180ms ease;
+}
+.v7-nav-active-pill.no-anim {
+  transition: none !important;
+}
+.v7-nav-active-pill.is-hidden {
+  opacity: 0;
+}
+body.v7-nav-pill-on #v7-side .v7-nav .gf-nav-item { position: relative; z-index: 1; }
+body.v7-nav-pill-on #v7-side .v7-nav .gf-nav-item.is-active,
+body.v7-nav-pill-on #v7-side .v7-nav .gf-nav-item.is-active:hover {
+  background: transparent !important;
+}
+/* 胶囊不遮挡悬停态：非激活项悬停背景色保持在胶囊之上（z-index:1 已保证） */
+[data-theme="dark"] .v7-nav-active-pill { background: rgba(19, 112, 243, 0.2); }
+
+/* 3) 原生弹窗统一开/关动效（所有 .v7-dialog：PCL 式平移直上+柔和曲线，无缩放防字糊） */
+dialog.v7-dialog {
+  --v7-ease-out-soft: cubic-bezier(0.22, 0.98, 0.32, 1);
+}
+dialog.v7-dialog[open]:not(.is-closing) {
+  animation: mcscDlgIn 250ms var(--v7-ease-out-soft) both;
+}
+dialog.v7-dialog.is-closing {
+  animation: mcscDlgOut 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+dialog.v7-dialog[open]:not(.is-closing)::backdrop {
+  animation: mcscBackdropIn 190ms ease-out both;
+}
+dialog.v7-dialog.is-closing::backdrop {
+  animation: mcscBackdropOut 140ms ease-in forwards;
+}
+/* 去掉弹窗蒙版高斯模糊，只留柔和暗色淡入淡出（轻、不卡、不闷） */
+dialog.v7-dialog::backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(15, 23, 36, 0.32);
+}
+dialog.gf-dialog::backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+@keyframes mcscDlgIn {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes mcscDlgOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(10px); }
+}
+@keyframes mcscBackdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes mcscBackdropOut {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* 4) 下拉菜单与实例菜单：关闭交给 JS WAAPI，CSS 只保留基础静态态，避免双动画叠加 */
+.gf-cselect-menu,
+.gf-cselect-menu:not([hidden]) {
+  animation: none !important;
+}
+.v7-menu.open {
+  animation: none !important;
+}
+
+/* 5) 展开箭头曲线统一为同一柔和曲线 */
+.v7-dl-row .v7-dl-caret,
+.v7-dl-expand-btn .v7-dl-caret,
+.v7-tun-chev,
+.gf-cselect-arrow {
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* 6) 系统减动态：关闭胶囊滑动与弹窗位移，仅保留极短透明或直接瞬态 */
+/* 滑块拨动开关：更柔的阻尼曲线与按压微反馈（不只改色瞬切） */
+.gf-switch-track {
+  transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 200ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+.gf-switch-thumb {
+  transition: transform 220ms cubic-bezier(0.25, 0.9, 0.3, 1.05), width 160ms ease !important;
+}
+.gf-switch input:active:not(:disabled) + .gf-switch-track .gf-switch-thumb {
+  width: 18px;
+}
+.gf-switch input:checked:active:not(:disabled) + .gf-switch-track .gf-switch-thumb {
+  transform: translateX(14px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gf-switch-thumb, .gf-switch-track { transition: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v7-nav-active-pill { transition: none !important; }
+  dialog.v7-dialog[open],
+  dialog.v7-dialog.is-closing,
+  dialog.v7-dialog::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+}

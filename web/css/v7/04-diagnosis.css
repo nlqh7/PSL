@@ -1,0 +1,4 @@
+/* Local failure diagnosis card */
+.v7-diag-card { border-left: 3px solid var(--gf-danger, #be2e2e); }
+.v7-diag-evidence { max-height: 150px; font-size: 11.5px; line-height: 1.55; margin: 0 0 8px; }
+.v7-diag-actions { gap: 6px; }

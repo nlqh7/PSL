@@ -1,0 +1,65 @@
+name: Offline Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-offline:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Syntax check Python sources
+        run: python -m compileall -q server tools tests server_client.py
+
+      - name: Run offline isolated tests (no frpc.exe / no network credentials required)
+        shell: pwsh
+        env:
+          PYTHONIOENCODING: utf-8
+          MCSC_NO_BROWSER: "1"
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tests = @(
+            "test_launch_args_resolve.py",
+            "test_frpc_autofetch.py",
+            "test_tunnel_security.py",
+            "test_config_and_backup.py",
+            "test_concurrency_gate.py",
+            "test_restore_crash_recovery.py",
+            "test_restore_transaction.py",
+            "test_stop_state.py",
+            "test_mod_management.py",
+            "test_sakura_api.py",
+            "test_pack_init_transaction.py",
+            "test_security_audit.py",
+            "test_sakura_flow.py",
+            "test_log_and_skin_usability.py",
+            "test_pcl_ports.py",
+            "test_pcl_ports4.py",
+            "test_friends.py",
+            "test_friend_join_runtime.py",
+            "test_feature_completion.py",
+            "test_invite_clean.py"
+          )
+          foreach ($t in $tests) {
+            Write-Host "=== Running tests/$t ==="
+            python "tests/$t"
+            if ($LASTEXITCODE -ne 0) {
+              Write-Error "Test failed: $t (exit $LASTEXITCODE)"
+              exit $LASTEXITCODE
+            }
+          }
+          Write-Host "All $($tests.Count) offline test scripts passed."

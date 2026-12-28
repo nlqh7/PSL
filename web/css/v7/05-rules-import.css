@@ -1,0 +1,74 @@
+/* 跨实例规则导入弹窗：差异表与勾选列表 */
+.v7-rules-dialog {
+  width: min(760px, 94vw);
+}
+.v7-rul-sec {
+  border: 1px solid var(--gf-border-hairline, rgba(20, 29, 46, 0.1));
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.v7-rul-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.v7-rul-head input {
+  accent-color: var(--gf-accent, #3b6cf6);
+}
+.v7-rul-head input:disabled + b {
+  color: var(--gf-text-3);
+}
+.v7-rul-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: fixed;
+}
+.v7-rul-table th,
+.v7-rul-table td {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--gf-border-hairline, rgba(20, 29, 46, 0.08));
+  vertical-align: top;
+  word-break: break-word;
+}
+.v7-rul-table th {
+  color: var(--gf-text-3);
+  font-weight: 600;
+}
+.v7-rul-table td code {
+  font-size: 11.5px;
+}
+.v7-rul-empty {
+  font-size: 12px;
+  color: var(--gf-text-3);
+  line-height: 1.55;
+}
+.v7-rul-sub {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--gf-text-2);
+  margin-top: 2px;
+}
+.v7-rul-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.v7-rul-added {
+  color: var(--gf-success, #1f8b4c);
+}
+.v7-rul-removed {
+  color: var(--gf-danger, #be2e2e);
+}
+.v7-rul-changed {
+  color: var(--gf-warn, #b36b00);
+  word-break: break-word;
+}

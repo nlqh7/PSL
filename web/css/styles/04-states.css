@@ -1,0 +1,356 @@
+/* --------------------------------------------------------------------------
+   4. App Shell Layout (Precision Aluminum Rail + Quiet Topbar + Viewport)
+   -------------------------------------------------------------------------- */
+.gf-app {
+  display: grid;
+  grid-template-columns: var(--gf-sidebar-w) minmax(0, 1fr);
+  width: 100vw;
+  height: 100vh;
+  min-width: 1040px;
+  min-height: 680px;
+  background: var(--gf-bg-canvas);
+}
+
+/* 左侧机械工具栏 */
+.gf-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 14px 10px 12px;
+  background: var(--gf-bg-sidebar);
+  border-right: 1px solid var(--gf-border);
+  overflow-y: auto;
+}
+
+/* 品牌铭牌：CNC 深钢底座 + 微距黄铜齿轮（与服务端运行态真实联动） */
+.gf-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 14px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--gf-border);
+}
+
+.gf-brand-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--gf-emblem-bg-2) 0%, var(--gf-emblem-bg) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--gf-brass-bright);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 1px 2px rgba(15, 22, 36, 0.24);
+  flex-shrink: 0;
+}
+
+/* 齿轮随服务端四态表现真实运转节律 */
+#app[data-server-status="starting"] .gf-brand-mark .gf-icon {
+  animation: gf-spin 3.2s linear infinite;
+}
+
+#app[data-server-status="running"] .gf-brand-mark .gf-icon {
+  animation: gf-spin 24s linear infinite;
+}
+
+#app[data-server-status="stopping"] .gf-brand-mark .gf-icon {
+  animation: gf-spin 7s ease-out infinite;
+}
+
+.gf-brand-meta {
+  min-width: 0;
+}
+
+.gf-brand-name {
+  font-family: var(--gf-font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--gf-text-1);
+  line-height: 1.15;
+}
+
+.gf-brand-ver {
+  margin-top: 2px;
+  font-family: var(--gf-font-mono);
+  font-size: 11px;
+  color: var(--gf-text-3);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 导航分组（拉大组间、紧缩组内） */
+.gf-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  padding-top: 4px;
+}
+
+.gf-nav-label {
+  padding: 12px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--gf-text-3);
+}
+
+.gf-nav-label:first-child {
+  padding-top: 4px;
+}
+
+.gf-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--gf-r-md);
+  background: transparent;
+  color: var(--gf-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background-color var(--gf-dur-fast) var(--gf-ease-out),
+    color var(--gf-dur-fast) var(--gf-ease-out),
+    border-color var(--gf-dur-fast) var(--gf-ease-out);
+}
+
+.gf-nav-item .gf-icon {
+  color: var(--gf-text-3);
+  transition: color var(--gf-dur-fast) var(--gf-ease-out);
+}
+
+/* 精准 2.5px 左侧刻度锚条 */
+.gf-nav-item::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 2.5px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--gf-accent);
+  transform: translateY(-50%) scaleY(0);
+  opacity: 0;
+  transition:
+    transform var(--gf-dur-base) var(--gf-ease-out),
+    opacity var(--gf-dur-fast) var(--gf-ease-out);
+}
+
+.gf-nav-item:hover {
+  background: var(--gf-bg-hover);
+  color: var(--gf-text-1);
+}
+
+.gf-nav-item:hover .gf-icon {
+  color: var(--gf-text-2);
+}
+
+.gf-nav-item:active {
+  transform: translateY(0.5px);
+}
+
+.gf-nav-item.is-active {
+  background: var(--gf-bg-surface);
+  border-color: var(--gf-border-card);
+  color: var(--gf-text-1);
+  font-weight: 600;
+  box-shadow: var(--gf-sh-xs);
+}
+
+.gf-nav-item.is-active .gf-icon {
+  color: var(--gf-accent);
+}
+
+.gf-nav-item.is-active::before {
+  transform: translateY(-50%) scaleY(1);
+  opacity: 1;
+}
+
+.gf-nav-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 导航角标：默认中性退让，仅未保存警告提亮 */
+.gf-nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(20, 29, 46, 0.065);
+  color: var(--gf-text-3);
+  font-family: var(--gf-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="dark"] .gf-nav-badge {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.gf-nav-item.is-active .gf-nav-badge {
+  background: var(--gf-bg-surface-2);
+  color: var(--gf-text-2);
+}
+
+.gf-nav-badge--warn {
+  background: var(--gf-warn-soft) !important;
+  color: var(--gf-warn) !important;
+  border: 1px solid rgba(179, 98, 10, 0.22);
+}
+
+/* 侧栏底部运行铭牌（嵌入凹槽，不做白浮卡） */
+.gf-sidebar-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--gf-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gf-sidebar-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: var(--gf-r-md);
+  background: var(--gf-bg-surface-2);
+  border: 1px solid var(--gf-border-hairline);
+  border-left: 2.5px solid var(--st-color, var(--gf-st-stopped));
+  box-shadow: var(--gf-sh-inset);
+}
+
+.gf-sidebar-status-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.gf-sidebar-status-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gf-text-1);
+  line-height: 1.2;
+}
+
+.gf-sidebar-status-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--gf-text-3);
+  font-family: var(--gf-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gf-sidebar-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* 主工作区 */
+.gf-main {
+  display: grid;
+  grid-template-rows: var(--gf-topbar-h) minmax(0, 1fr);
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 安静克制的桌面顶栏（不与页面主体抢字号） */
+.gf-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gf-sp-4);
+  padding: 0 var(--gf-pad-x);
+  background: var(--gf-bg-canvas);
+  border-bottom: 1px solid var(--gf-border);
+  z-index: 10;
+}
+
+.gf-topbar-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gf-topbar-title {
+  margin: 0;
+  font-family: var(--gf-font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--gf-text-1);
+  white-space: nowrap;
+}
+
+.gf-topbar-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--gf-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gf-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* 视口与克制面板切换（不使用 fill-mode:both，避免劫持 fixed 子元素） */
+.gf-viewport {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.gf-view {
+  display: none;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 18px var(--gf-pad-x) 24px;
+}
+
+.gf-view.is-active {
+  display: block;
+  animation: gf-panel-enter var(--gf-dur-panel) var(--gf-ease-out);
+}
+
+.gf-view.gf-p-logs.is-active {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 18px;
+}
+

@@ -1,0 +1,40 @@
+/* --------------------------------------------------------------------------
+   3. Icon System
+   -------------------------------------------------------------------------- */
+.gf-icon {
+  display: inline-block;
+  width: var(--gf-icon-md);
+  height: var(--gf-icon-md);
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--gf-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.14em;
+}
+
+.gf-icon--sm {
+  width: var(--gf-icon-sm);
+  height: var(--gf-icon-sm);
+}
+
+.gf-icon--md {
+  width: var(--gf-icon-md);
+  height: var(--gf-icon-md);
+}
+
+.gf-icon--lg {
+  width: var(--gf-icon-lg);
+  height: var(--gf-icon-lg);
+}
+
+.gf-icon--filled {
+  fill: currentColor;
+  stroke: none;
+}
+
+.gf-icon--spin {
+  animation: gf-spin 900ms linear infinite;
+}
+

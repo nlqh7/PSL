@@ -1,0 +1,891 @@
+/* --------------------------------------------------------------------------
+   13. Page 1: 总览 (#view-overview / .gf-p-overview)
+   -------------------------------------------------------------------------- */
+.gf-error-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gf-sp-3);
+  padding: 9px 14px;
+  border-radius: var(--gf-r-md);
+  background: var(--gf-danger-soft);
+  border: 1px solid rgba(190, 46, 46, 0.26);
+  border-left: 3px solid var(--gf-danger);
+  color: var(--gf-danger);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* 主控台 Hero：取消 AI 径向彩雾，改用左侧实色状态脊线 + 极微工程点阵 */
+.gf-hero-card {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 22px 20px 24px;
+  background-color: var(--gf-bg-surface);
+  background-image: radial-gradient(var(--gf-grid-dot) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: right top;
+  border: 1px solid var(--gf-border-card);
+  border-left: 4px solid var(--gf-st-stopped);
+  border-radius: var(--gf-r-lg);
+  box-shadow: var(--gf-sh-plate);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  transition: border-left-color var(--gf-dur-base) var(--gf-ease-out);
+}
+
+/* 顶部极细过程轨：仅在过渡态（starting/stopping）显示斜纹机械推进 */
+.gf-hero-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: transparent;
+  pointer-events: none;
+}
+
+#app[data-server-status="running"] .gf-hero-card {
+  border-left-color: var(--gf-st-running);
+}
+
+#app[data-server-status="starting"] .gf-hero-card {
+  border-left-color: var(--gf-st-starting);
+}
+
+#app[data-server-status="starting"] .gf-hero-card::before {
+  background: repeating-linear-gradient(
+    -55deg,
+    var(--gf-st-starting) 0 10px,
+    rgba(179, 98, 10, 0.20) 10px 20px
+  );
+  background-size: 28px 100%;
+  animation: gf-hatch-forward 700ms linear infinite;
+}
+
+#app[data-server-status="stopping"] .gf-hero-card {
+  border-left-color: var(--gf-st-stopping);
+}
+
+#app[data-server-status="stopping"] .gf-hero-card::before {
+  background: repeating-linear-gradient(
+    -55deg,
+    var(--gf-st-stopping) 0 10px,
+    rgba(190, 74, 25, 0.20) 10px 20px
+  );
+  background-size: 28px 100%;
+  animation: gf-hatch-reverse 700ms linear infinite;
+}
+
+.gf-hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gf-hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gf-hero-title {
+  margin: 0;
+  font-family: var(--gf-font-display);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--gf-text-1);
+  line-height: 1.2;
+}
+
+.gf-hero-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--gf-border-hairline);
+  font-size: 12.5px;
+  color: var(--gf-text-2);
+}
+
+.gf-hero-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gf-hero-meta-item .gf-icon {
+  color: var(--gf-text-3);
+}
+
+.gf-hero-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  flex-shrink: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--gf-border-hairline);
+}
+
+.gf-mem-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+}
+
+.gf-mem-picker-label {
+  font-size: 11px;
+  color: var(--gf-text-3);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* 总览页内嵌日志：浅色下用冷白纸墨槽，绝不让黑砖劫持首屏视觉中心 */
+.gf-p-overview .gf-console {
+  --gf-term-bg: #f4f6fa;
+  --gf-term-text: #273345;
+  --gf-term-muted: #768499;
+  --gf-term-warn: #9c5308;
+  --gf-term-error: #b62525;
+  --gf-term-cmd: #0f7250;
+  border: 1px solid var(--gf-border);
+  border-radius: var(--gf-r-md);
+  box-shadow: var(--gf-sh-inset);
+}
+
+[data-theme="dark"] .gf-p-overview .gf-console {
+  --gf-term-bg: #11151e;
+  --gf-term-text: #ced8e7;
+  --gf-term-muted: #6c7a90;
+  --gf-term-warn: #f0b646;
+  --gf-term-error: #f17474;
+  --gf-term-cmd: #42c997;
+  border-color: var(--gf-border);
+}
+
+.gf-p-overview .gf-console .gf-log-line:hover {
+  background: rgba(20, 29, 46, 0.045);
+}
+
+[data-theme="dark"] .gf-p-overview .gf-console .gf-log-line:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.gf-p-overview .gf-console .gf-log-line--warn {
+  background: rgba(179, 98, 10, 0.085);
+}
+
+.gf-p-overview .gf-console .gf-log-line--error {
+  background: rgba(190, 46, 46, 0.085);
+}
+
+/* 快速指令区 */
+.gf-cmd-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gf-cmd-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.gf-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 25px;
+  padding: 0 9px;
+  border-radius: 4px;
+  border: 1px solid var(--gf-border);
+  background: var(--gf-bg-surface-2);
+  color: var(--gf-text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  transition:
+    background-color var(--gf-dur-fast) var(--gf-ease-out),
+    border-color var(--gf-dur-fast) var(--gf-ease-out),
+    color var(--gf-dur-fast) var(--gf-ease-out);
+}
+
+.gf-chip-btn:hover:not(:disabled) {
+  background: var(--gf-bg-surface);
+  border-color: var(--gf-accent);
+  color: var(--gf-accent);
+}
+
+.gf-chip-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 环境参数账簿：去除卡片内套边框盒，改为极简细线规格表 */
+.gf-env-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-top: 1px solid var(--gf-border-hairline);
+}
+
+.gf-env-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--gf-border-hairline);
+  background: transparent;
+}
+
+.gf-env-key {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gf-text-3);
+  flex-shrink: 0;
+}
+
+.gf-env-val {
+  font-family: var(--gf-font-mono);
+  font-size: 12px;
+  color: var(--gf-text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+
+.gf-open-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   14. Page 2: 邀请联机 (#view-invite / .gf-p-invite)
+   -------------------------------------------------------------------------- */
+.gf-invite-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gf-sp-6);
+  padding: 20px 24px;
+  background-color: var(--gf-bg-surface);
+  background-image: radial-gradient(var(--gf-grid-dot) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border: 1px solid var(--gf-border-card);
+  border-left: 4px solid var(--gf-accent);
+  border-radius: var(--gf-r-lg);
+  box-shadow: var(--gf-sh-plate);
+}
+
+.gf-invite-addr-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--gf-text-3);
+  margin-bottom: 4px;
+}
+
+.gf-invite-addr-value {
+  font-family: var(--gf-font-mono);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--gf-text-1);
+  line-height: 1.15;
+}
+
+.gf-invite-addr-sub {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--gf-text-2);
+}
+
+/* 地址项与联机自检：去套娃，改为结构化清单 */
+.gf-addr-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gf-sp-3);
+  padding: 10px 12px;
+  border-radius: var(--gf-r-md);
+  background: var(--gf-bg-surface-2);
+  border: 1px solid var(--gf-border-hairline);
+}
+
+.gf-addr-card.is-primary {
+  background: var(--gf-bg-surface);
+  border-color: var(--gf-border-strong);
+  border-left: 3px solid var(--gf-accent);
+}
+
+.gf-addr-ip {
+  font-family: var(--gf-font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gf-text-1);
+}
+
+.gf-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-top: 1px solid var(--gf-border-hairline);
+}
+
+.gf-check-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--gf-border-hairline);
+  background: transparent;
+  font-size: 13px;
+}
+
+.gf-check-item:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+/* 邀请步骤编号改中性刻度块，避免与主蓝打架 */
+.gf-p-invite .gf-check-item .gf-tag--accent {
+  background: var(--gf-bg-surface-2);
+  border-color: var(--gf-border-strong);
+  color: var(--gf-text-1);
+  font-family: var(--gf-font-mono);
+}
+
+.gf-invite-preview {
+  padding: 13px 15px;
+  border-radius: var(--gf-r-md);
+  background: var(--gf-bg-surface-2);
+  border: 1px solid var(--gf-border);
+  box-shadow: var(--gf-sh-inset);
+  font-family: var(--gf-font-mono);
+  font-size: 12px;
+  line-height: 1.72;
+  color: var(--gf-text-2);
+  white-space: pre-wrap;
+}
+
+/* --------------------------------------------------------------------------
+   15. Page 3: 世界备份 (#view-backups / .gf-p-backups)
+   -------------------------------------------------------------------------- */
+.gf-world-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gf-sp-5);
+  padding: 18px 22px;
+  background: var(--gf-bg-surface);
+  border: 1px solid var(--gf-border-card);
+  border-radius: var(--gf-r-lg);
+  box-shadow: var(--gf-sh-plate);
+}
+
+.gf-world-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* 取消泛滥浅蓝块，改为精密铝灰凹槽印章 */
+.gf-world-emblem {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--gf-r-md);
+  background: var(--gf-bg-surface-2);
+  border: 1px solid var(--gf-border);
+  box-shadow: var(--gf-sh-inset);
+  color: var(--gf-text-2);
+  flex-shrink: 0;
+}
+
+.gf-world-name {
+  margin: 0;
+  font-family: var(--gf-font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--gf-text-1);
+}
+
+.gf-world-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--gf-text-3);
+}
+
+.gf-world-meta strong {
+  color: var(--gf-text-2);
+}
+
+.gf-backup-name {
+  font-family: var(--gf-font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gf-text-1);
+}
+
+.gf-backup-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--gf-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   16. Page 4: 服务器配置 (#view-config / .gf-p-config)
+   -------------------------------------------------------------------------- */
+.gf-p-config {
+  padding-bottom: 84px;
+}
+
+.gf-config-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.gf-config-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--gf-border-hairline);
+}
+
+.gf-config-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.gf-config-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* 未保存修改悬浮操作条 */
+.gf-dirty-bar {
+  position: fixed;
+  left: calc(var(--gf-sidebar-w) + var(--gf-pad-x));
+  right: var(--gf-pad-x);
+  bottom: 18px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gf-sp-4);
+  padding: 10px 16px;
+  border-radius: var(--gf-r-lg);
+  background: var(--gf-bg-surface);
+  border: 1px solid var(--gf-border-strong);
+  border-left: 3.5px solid var(--gf-accent);
+  box-shadow: var(--gf-sh-md);
+  transform: translateY(130%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 190ms var(--gf-ease-out),
+    opacity 150ms var(--gf-ease-out);
+}
+
+.gf-dirty-bar.is-dirty {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.gf-dirty-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gf-text-1);
+}
+
+.gf-dirty-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--gf-accent);
+}
+
+/* --------------------------------------------------------------------------
+   17. Page 5: 玩家管理 (#view-players / .gf-p-players)
+   -------------------------------------------------------------------------- */
+.gf-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gf-player-cell {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+/* 玩家头像去蓝底块，改为中性精钢刻字块；仅在线圆点带状态色 */
+.gf-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--gf-r-sm);
+  background: var(--gf-bg-surface-2);
+  border: 1px solid var(--gf-border);
+  color: var(--gf-text-1);
+  font-family: var(--gf-font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.gf-avatar.is-online {
+  border-color: var(--gf-st-running-border);
+}
+
+.gf-avatar-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gf-bg-surface);
+  border: 2px solid var(--gf-st-stopped);
+}
+
+.gf-avatar.is-online .gf-avatar-dot {
+  background: var(--gf-ok);
+  border-color: var(--gf-bg-surface);
+}
+
+.gf-player-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--gf-text-1);
+}
+
+.gf-player-tags {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.gf-player-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   18. Page 6: 模组对比 (#view-mods / .gf-p-mods)
+   连体 4 列比对仪轨：正常/一致项退回中性，仅异常差异凸显
+   -------------------------------------------------------------------------- */
+.gf-mods-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  background: var(--gf-bg-surface);
+  border: 1px solid var(--gf-border-card);
+  border-radius: var(--gf-r-lg);
+  box-shadow: var(--gf-sh-plate);
+  overflow: hidden;
+}
+
+.gf-mod-stat {
+  position: relative;
+  padding: 14px 18px;
+  background: transparent;
+  border-right: 1px solid var(--gf-border-hairline);
+}
+
+.gf-mod-stat:last-child {
+  border-right: none;
+}
+
+.gf-mod-stat-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--gf-text-3);
+}
+
+.gf-mod-stat-num {
+  margin-top: 4px;
+  font-family: var(--gf-font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--gf-text-1);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+/* 双端一致收回大面积绿字，保持冷静可读 */
+.gf-mod-stat--ok .gf-mod-stat-num {
+  color: var(--gf-text-1);
+}
+
+.gf-mod-stat--ok .gf-mod-stat-label::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--gf-ok);
+  vertical-align: 1px;
+}
+
+/* 存在差异作为异常值清晰凸显 */
+.gf-mod-stat--warn {
+  background: var(--gf-warn-soft);
+}
+
+.gf-mod-stat--warn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--gf-warn);
+}
+
+.gf-mod-stat--warn .gf-mod-stat-label {
+  color: var(--gf-warn);
+}
+
+.gf-mod-stat--warn .gf-mod-stat-num {
+  color: var(--gf-warn);
+}
+
+.gf-mod-jar {
+  font-family: var(--gf-font-mono);
+  font-size: 12.5px;
+  color: var(--gf-text-1);
+  word-break: break-all;
+}
+
+/* --------------------------------------------------------------------------
+   19. Page 7: 运行日志 (#view-logs / .gf-p-logs)
+   -------------------------------------------------------------------------- */
+.gf-console {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--gf-r-lg);
+  overflow: hidden;
+  background: var(--gf-term-bg);
+  border: 1px solid var(--gf-border-strong);
+  box-shadow: var(--gf-sh-plate);
+}
+
+.gf-console-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--gf-term-bar);
+  border-bottom: 1px solid var(--gf-term-border);
+  color: var(--gf-term-text);
+  flex-wrap: wrap;
+}
+
+.gf-console-bar .gf-segmented {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: var(--gf-term-border);
+  box-shadow: none;
+}
+
+.gf-console-bar .gf-seg-btn {
+  color: var(--gf-term-muted);
+}
+
+.gf-console-bar .gf-seg-btn:hover {
+  color: var(--gf-term-text);
+}
+
+.gf-console-bar .gf-seg-btn.is-active {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.gf-console-bar .gf-input {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: var(--gf-term-border);
+  color: var(--gf-term-text);
+  box-shadow: none;
+}
+
+.gf-console-bar .gf-input::placeholder {
+  color: var(--gf-term-muted);
+}
+
+.gf-console-bar .gf-tag--neutral {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--gf-term-border);
+  color: var(--gf-term-muted);
+}
+
+.gf-console-bar .gf-btn--ghost {
+  color: var(--gf-term-muted);
+}
+
+.gf-console-bar .gf-btn--ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--gf-term-text);
+}
+
+.gf-console-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px;
+  font-family: var(--gf-font-mono);
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: var(--gf-term-text);
+}
+
+.gf-log-line {
+  display: flex;
+  gap: 12px;
+  padding: 1.5px 6px;
+  border-radius: 3px;
+  word-break: break-all;
+}
+
+.gf-log-line:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.gf-log-no {
+  min-width: 34px;
+  text-align: right;
+  color: var(--gf-term-muted);
+  opacity: 0.65;
+  user-select: none;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.gf-log-text {
+  white-space: pre-wrap;
+  flex: 1;
+}
+
+.gf-log-line--info .gf-log-text {
+  color: var(--gf-term-text);
+}
+
+.gf-log-line--warn {
+  background: rgba(245, 185, 66, 0.08);
+}
+
+.gf-log-line--warn .gf-log-text {
+  color: var(--gf-term-warn);
+}
+
+.gf-log-line--error {
+  background: rgba(244, 117, 117, 0.10);
+}
+
+.gf-log-line--error .gf-log-text {
+  color: var(--gf-term-error);
+}
+
+.gf-log-line--cmd .gf-log-text {
+  color: var(--gf-term-cmd);
+}
+
+.gf-console-foot {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  background: var(--gf-term-bar);
+  border-top: 1px solid var(--gf-term-border);
+}
+
+.gf-console-prompt {
+  font-family: var(--gf-font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gf-term-cmd);
+  flex-shrink: 0;
+}
+
+.gf-console-input {
+  flex: 1;
+  height: 31px;
+  padding: 0 9px;
+  border: 1px solid var(--gf-term-border);
+  border-radius: var(--gf-r-sm);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--gf-term-text);
+  font-family: var(--gf-font-mono);
+  font-size: 12.5px;
+}
+
+.gf-console-input:focus {
+  outline: none;
+  border-color: var(--gf-accent);
+  box-shadow: 0 0 0 2px rgba(76, 134, 240, 0.28);
+}
+
+.gf-console-input::placeholder {
+  color: var(--gf-term-muted);
+}
+
+.gf-console-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--gf-term-muted);
+  cursor: pointer;
+}
+

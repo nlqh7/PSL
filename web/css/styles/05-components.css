@@ -1,0 +1,1094 @@
+/* --------------------------------------------------------------------------
+   5. Four-State Multi-Channel Visual System (Color + Geometry + Rhythm)
+      同一 10px 视窗、四种清晰几何形态，去色灰度下依然一眼可辨
+   -------------------------------------------------------------------------- */
+.gf-status-pill {
+  --st-color: var(--gf-st-stopped);
+  --st-bg: var(--gf-st-stopped-bg);
+  --st-border: var(--gf-st-stopped-border);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: var(--gf-r-sm);
+  background: var(--st-bg);
+  border: 1px solid var(--st-border);
+  color: var(--st-color);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--gf-dur-base) var(--gf-ease-out),
+    border-color var(--gf-dur-base) var(--gf-ease-out),
+    color var(--gf-dur-base) var(--gf-ease-out);
+}
+
+/* 顶栏状态指示进一步收轻，不与 Hero 重复争宠 */
+#topbar-status-pill {
+  height: 26px;
+  background: var(--gf-bg-surface);
+  border-color: var(--gf-border);
+  color: var(--gf-text-2);
+  box-shadow: var(--gf-sh-xs);
+}
+
+.gf-status-dot {
+  position: relative;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--st-color, var(--gf-st-stopped));
+  flex-shrink: 0;
+  transition:
+    border-radius var(--gf-dur-base) var(--gf-ease-out),
+    background-color var(--gf-dur-base) var(--gf-ease-out),
+    border-color var(--gf-dur-base) var(--gf-ease-out);
+}
+
+/* (1) stopped：空心静置圆环 */
+#app[data-server-status="stopped"] .gf-status-pill,
+#app[data-server-status="stopped"] .gf-sidebar-status,
+[data-status="stopped"] {
+  --st-color: var(--gf-st-stopped);
+  --st-bg: var(--gf-st-stopped-bg);
+  --st-border: var(--gf-st-stopped-border);
+}
+
+#app[data-server-status="stopped"] .gf-status-dot,
+[data-status="stopped"] .gf-status-dot {
+  background: transparent;
+  border: 2px solid var(--gf-st-stopped);
+}
+
+/* (2) starting：3/4 旋转蓄能弧（形态明显区别于运行与停止） */
+#app[data-server-status="starting"] .gf-status-pill,
+#app[data-server-status="starting"] .gf-sidebar-status,
+[data-status="starting"] {
+  --st-color: var(--gf-st-starting);
+  --st-bg: var(--gf-st-starting-bg);
+  --st-border: var(--gf-st-starting-border);
+}
+
+#app[data-server-status="starting"] .gf-status-dot,
+[data-status="starting"] .gf-status-dot {
+  background: transparent;
+  border: 2px solid var(--gf-st-starting);
+  border-top-color: transparent;
+  animation: gf-spin 850ms linear infinite;
+}
+
+/* (3) running：实心定锚圆芯 + 精密同心外环（稳定、不闪烁干扰） */
+#app[data-server-status="running"] .gf-status-pill,
+#app[data-server-status="running"] .gf-sidebar-status,
+[data-status="running"] {
+  --st-color: var(--gf-st-running);
+  --st-bg: var(--gf-st-running-bg);
+  --st-border: var(--gf-st-running-border);
+}
+
+#app[data-server-status="running"] .gf-status-dot,
+[data-status="running"] .gf-status-dot {
+  width: 8px;
+  height: 8px;
+  margin: 1px;
+  background: var(--gf-st-running);
+  box-shadow:
+    0 0 0 2px var(--st-bg, var(--gf-bg-surface)),
+    0 0 0 3.2px var(--gf-st-running-border);
+}
+
+/* (4) stopping：实心微圆角方标（机械制动意象，去色仍一眼可辨） */
+#app[data-server-status="stopping"] .gf-status-pill,
+#app[data-server-status="stopping"] .gf-sidebar-status,
+[data-status="stopping"] {
+  --st-color: var(--gf-st-stopping);
+  --st-bg: var(--gf-st-stopping-bg);
+  --gf-st-border: var(--gf-st-stopping-border);
+  --st-border: var(--gf-st-stopping-border);
+}
+
+#app[data-server-status="stopping"] .gf-status-dot,
+[data-status="stopping"] .gf-status-dot {
+  width: 8px;
+  height: 8px;
+  margin: 1px;
+  border-radius: 2px;
+  background: var(--gf-st-stopping);
+  animation: gf-brake-pulse 950ms var(--gf-ease-in-out) infinite;
+}
+
+/* --------------------------------------------------------------------------
+   6. Buttons (实体微动按压手感，去聚光灯圆斑与彩色弥散发光)
+   -------------------------------------------------------------------------- */
+.gf-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: var(--gf-r-md);
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--gf-dur-fast) var(--gf-ease-out),
+    border-color var(--gf-dur-fast) var(--gf-ease-out),
+    color var(--gf-dur-fast) var(--gf-ease-out),
+    box-shadow var(--gf-dur-fast) var(--gf-ease-out),
+    transform 70ms var(--gf-ease-out);
+}
+
+.gf-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.gf-btn:disabled,
+.gf-btn.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Primary：一屏唯一视觉主操作 */
+.gf-btn--primary {
+  background: var(--gf-accent);
+  border-color: var(--gf-accent-hover);
+  color: var(--gf-text-inv);
+  box-shadow: var(--gf-sh-btn-primary);
+}
+
+.gf-btn--primary:hover:not(:disabled) {
+  background: var(--gf-accent-hover);
+  border-color: var(--gf-accent-active);
+}
+
+.gf-btn--primary:active:not(:disabled) {
+  background: var(--gf-accent-active);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+/* Secondary：白纸实体键 */
+.gf-btn--secondary {
+  background: var(--gf-bg-surface);
+  border-color: var(--gf-border-strong);
+  color: var(--gf-text-1);
+  box-shadow: var(--gf-sh-xs);
+}
+
+.gf-btn--secondary:hover:not(:disabled) {
+  background: var(--gf-bg-surface-2);
+  border-color: rgba(20, 29, 46, 0.28);
+}
+
+[data-theme="dark"] .gf-btn--secondary:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.gf-btn--secondary:active:not(:disabled) {
+  background: var(--gf-bg-surface-3);
+  box-shadow: var(--gf-sh-inset);
+}
+
+/* Ghost：低噪辅助操作 */
+.gf-btn--ghost {
+  background: transparent;
+  color: var(--gf-text-2);
+}
+
+.gf-btn--ghost:hover:not(:disabled) {
+  background: var(--gf-bg-hover);
+  color: var(--gf-text-1);
+}
+
+.gf-btn--ghost:active:not(:disabled) {
+  background: var(--gf-bg-surface-3);
+}
+
+/* Danger：实体制动红 */
+.gf-btn--danger {
+  background: var(--gf-danger);
+  border-color: var(--gf-danger-hover);
+  color: var(--gf-text-inv);
+  box-shadow: var(--gf-sh-btn-danger);
+}
+
+.gf-btn--danger:hover:not(:disabled) {
+  background: var(--gf-danger-hover);
+  border-color: var(--gf-danger-active);
+}
+
+.gf-btn--danger:active:not(:disabled) {
+  background: var(--gf-danger-active);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.gf-btn--danger-soft {
+  background: transparent;
+  border-color: rgba(190, 46, 46, 0.28);
+  color: var(--gf-danger);
+}
+
+.gf-btn--danger-soft:hover:not(:disabled) {
+  background: var(--gf-danger-soft);
+  border-color: rgba(190, 46, 46, 0.45);
+}
+
+.gf-btn--success {
+  background: var(--gf-ok);
+  border-color: rgba(0, 0, 0, 0.14);
+  color: var(--gf-text-inv);
+  box-shadow: var(--gf-sh-btn-primary);
+}
+
+/* 尺寸变体 */
+.gf-btn--sm {
+  height: 29px;
+  padding: 0 10px;
+  border-radius: var(--gf-r-sm);
+  font-size: 12px;
+  gap: 5px;
+}
+
+.gf-btn--lg {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: var(--gf-r-md);
+  font-size: 14px;
+  gap: 8px;
+}
+
+/* 纯图标按钮 */
+.gf-btn--icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--gf-r-md);
+  color: var(--gf-text-2);
+}
+
+.gf-btn--icon.gf-btn--sm {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--gf-r-sm);
+}
+
+.gf-btn--icon:hover:not(:disabled) {
+  background: var(--gf-bg-hover);
+  color: var(--gf-text-1);
+}
+
+.gf-btn.is-loading {
+  pointer-events: none;
+}
+
+.gf-btn.is-loading .gf-icon {
+  animation: gf-spin 850ms linear infinite;
+}
+
+/* --------------------------------------------------------------------------
+   7. Spatial Rhythm, Plates & Structural Grids
+   -------------------------------------------------------------------------- */
+.gf-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gf-stack--lg {
+  gap: 18px;
+}
+
+.gf-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gf-row--between {
+  justify-content: space-between;
+}
+
+.gf-row--wrap {
+  flex-wrap: wrap;
+}
+
+.gf-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.gf-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gf-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.gf-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.gf-grid--aside {
+  grid-template-columns: minmax(0, 1.48fr) minmax(300px, 1fr);
+}
+
+/* 独立工作纸面（克制顶光 + 紧凑接触底影） */
+.gf-card {
+  position: relative;
+  background: var(--gf-bg-surface);
+  border: 1px solid var(--gf-border-card);
+  border-radius: var(--gf-r-lg);
+  box-shadow: var(--gf-sh-plate);
+  padding: 18px 20px;
+}
+
+.gf-card--compact {
+  padding: 14px 16px;
+}
+
+.gf-card--flat {
+  background: var(--gf-bg-surface-2);
+  box-shadow: none;
+}
+
+.gf-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.gf-card-title {
+  margin: 0;
+  font-family: var(--gf-font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gf-text-1);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.3;
+}
+
+/* 收回静态装饰图标的蓝色，退回中性精钢灰 */
+.gf-card-title .gf-icon {
+  color: var(--gf-text-3);
+}
+
+.gf-card-desc {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--gf-text-3);
+  line-height: 1.45;
+}
+
+/* 操作后即时局部回执 */
+.is-just-acted {
+  animation: gf-acted-flash var(--gf-dur-highlight) var(--gf-ease-out);
+}
+
+/* --------------------------------------------------------------------------
+   8. Unified Instrument Telemetry Rail (合并 4 卡片为连体精密读数带)
+   -------------------------------------------------------------------------- */
+.gf-p-overview .gf-grid--4 {
+  gap: 0;
+  background: var(--gf-bg-surface);
+  border: 1px solid var(--gf-border-card);
+  border-radius: var(--gf-r-lg);
+  box-shadow: var(--gf-sh-plate);
+  overflow: hidden;
+}
+
+.gf-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 18px;
+  background: transparent;
+  border-right: 1px solid var(--gf-border-hairline);
+  min-width: 0;
+  transition: background-color var(--gf-dur-fast) var(--gf-ease-out);
+}
+
+.gf-metric:last-child {
+  border-right: none;
+}
+
+.gf-metric:hover {
+  background: var(--gf-bg-surface-2);
+}
+
+.gf-metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--gf-text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* 移除 AI 惯用的 28x28 图标圆角底块，直接裸露清晰单色线性图标 */
+.gf-metric-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--gf-text-3);
+  opacity: 0.72;
+}
+
+.gf-metric-val {
+  margin-top: 2px;
+  font-family: var(--gf-font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--gf-text-1);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gf-metric-sub {
+  font-size: 11.5px;
+  color: var(--gf-text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 数值纵向滚动槽 */
+.gf-roll-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.gf-roll-val {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+.gf-roll-val.is-rolling-in {
+  animation: gf-roll-in var(--gf-dur-roll) var(--gf-ease-out);
+}
+
+.gf-roll-val.is-rolling-out {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation: gf-roll-out var(--gf-dur-roll) var(--gf-ease-out);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   9. Tags & Semantic Chips (克制低噪，高辨识度边界)
+   -------------------------------------------------------------------------- */
+.gf-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gf-tag--neutral {
+  background: var(--gf-bg-surface-2);
+  border-color: var(--gf-border);
+  color: var(--gf-text-2);
+}
+
+.gf-tag--accent {
+  background: var(--gf-accent-soft);
+  border-color: rgba(29, 86, 200, 0.22);
+  color: var(--gf-accent);
+}
+
+.gf-tag--ok {
+  background: var(--gf-ok-soft);
+  border-color: rgba(17, 122, 87, 0.22);
+  color: var(--gf-ok);
+}
+
+.gf-tag--warn {
+  background: var(--gf-warn-soft);
+  border-color: rgba(179, 98, 10, 0.24);
+  color: var(--gf-warn);
+}
+
+.gf-tag--danger {
+  background: var(--gf-danger-soft);
+  border-color: rgba(190, 46, 46, 0.24);
+  color: var(--gf-danger);
+}
+
+.gf-tag--info {
+  background: var(--gf-info-soft);
+  border-color: rgba(21, 109, 156, 0.22);
+  color: var(--gf-info);
+}
+
+/* --------------------------------------------------------------------------
+   10. Form Controls (桌面原生精密控件 + 只读态显式区分)
+   -------------------------------------------------------------------------- */
+.gf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gf-field--inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gf-sp-4);
+  padding: 11px 0;
+  border-bottom: 1px solid var(--gf-border-hairline);
+}
+
+.gf-field--inline:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.gf-field--inline:first-child {
+  padding-top: 0;
+}
+
+.gf-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gf-text-1);
+}
+
+.gf-hint {
+  font-size: 12px;
+  color: var(--gf-text-3);
+  line-height: 1.45;
+}
+
+.gf-input,
+.gf-select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--gf-r-md);
+  border: 1px solid var(--gf-border-strong);
+  background: var(--gf-bg-surface);
+  color: var(--gf-text-1);
+  font-size: 13px;
+  box-shadow: var(--gf-sh-inset);
+  transition:
+    border-color var(--gf-dur-fast) var(--gf-ease-out),
+    box-shadow var(--gf-dur-fast) var(--gf-ease-out),
+    background-color var(--gf-dur-fast) var(--gf-ease-out);
+}
+
+.gf-input:hover:not([readonly]),
+.gf-select:hover {
+  border-color: rgba(20, 29, 46, 0.34);
+}
+
+[data-theme="dark"] .gf-input:hover:not([readonly]),
+[data-theme="dark"] .gf-select:hover {
+  border-color: rgba(255, 255, 255, 0.30);
+}
+
+.gf-input:focus:not([readonly]),
+.gf-select:focus {
+  outline: none;
+  border-color: var(--gf-accent);
+  box-shadow: 0 0 0 2.5px var(--gf-accent-ring);
+}
+
+/* 只读输入（如监听端口）明确呈现锁定槽，避免期望误导 */
+.gf-input[readonly] {
+  background: var(--gf-bg-surface-2);
+  border-style: dashed;
+  border-color: var(--gf-border);
+  color: var(--gf-text-2);
+  box-shadow: none;
+  cursor: default;
+}
+
+.gf-input[readonly]:focus {
+  outline: none;
+  border-color: var(--gf-border-strong);
+  box-shadow: none;
+}
+
+.gf-input::placeholder {
+  color: var(--gf-text-3);
+}
+
+.gf-input--sm,
+.gf-select--sm {
+  height: 30px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  border-radius: var(--gf-r-sm);
+}
+
+.gf-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 210px;
+}
+
+.gf-search-box .gf-icon {
+  position: absolute;
+  left: 9px;
+  color: var(--gf-text-3);
+  pointer-events: none;
+}
+
+.gf-search-box .gf-input {
+  padding-left: 30px;
+}
+
+/* 精密桌面拨动开关（紧凑、有凹槽阻尼感） */
+.gf-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.gf-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.gf-switch-track {
+  position: relative;
+  width: 38px;
+  height: 21px;
+  border-radius: var(--gf-r-pill);
+  background: var(--gf-bg-surface-3);
+  border: 1px solid var(--gf-border-strong);
+  box-shadow: var(--gf-sh-inset);
+  transition:
+    background-color var(--gf-dur-base) var(--gf-ease-out),
+    border-color var(--gf-dur-base) var(--gf-ease-out);
+}
+
+.gf-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 22, 36, 0.30);
+  transition: transform var(--gf-dur-base) var(--gf-ease-snap);
+}
+
+.gf-switch input:checked + .gf-switch-track {
+  background: var(--gf-accent);
+  border-color: var(--gf-accent-hover);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.gf-switch input:checked + .gf-switch-track .gf-switch-thumb {
+  transform: translateX(17px);
+}
+
+.gf-switch input:focus-visible + .gf-switch-track {
+  box-shadow: 0 0 0 2.5px var(--gf-accent-ring);
+}
+
+.gf-switch input:disabled + .gf-switch-track {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 分段档位选择器（凹槽 + 清晰挡位滑块） */
+.gf-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--gf-r-md);
+  background: var(--gf-bg-surface-3);
+  border: 1px solid var(--gf-border);
+  box-shadow: var(--gf-sh-inset);
+  gap: 2px;
+}
+
+.gf-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--gf-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--gf-dur-fast) var(--gf-ease-out),
+    color var(--gf-dur-fast) var(--gf-ease-out),
+    border-color var(--gf-dur-fast) var(--gf-ease-out);
+}
+
+.gf-seg-btn:hover {
+  color: var(--gf-text-1);
+}
+
+.gf-seg-btn.is-active {
+  background: var(--gf-bg-surface);
+  border-color: var(--gf-border-card);
+  color: var(--gf-text-1);
+  box-shadow: var(--gf-sh-xs);
+}
+
+.gf-seg-count {
+  padding: 0 5px;
+  height: 16px;
+  line-height: 16px;
+  border-radius: 3px;
+  background: rgba(20, 29, 46, 0.065);
+  color: var(--gf-text-3);
+  font-family: var(--gf-font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="dark"] .gf-seg-count {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.gf-seg-btn.is-active .gf-seg-count {
+  background: var(--gf-accent-soft);
+  color: var(--gf-accent);
+}
+
+/* --------------------------------------------------------------------------
+   11. Tables, Lists & Subtle Entrance (高信息密度与跨列对齐)
+   -------------------------------------------------------------------------- */
+.gf-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--gf-border-card);
+  border-radius: var(--gf-r-lg);
+  background: var(--gf-bg-surface);
+  box-shadow: var(--gf-sh-plate);
+}
+
+.gf-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.gf-table thead th {
+  padding: 9px 16px;
+  background: var(--gf-bg-surface-2);
+  border-bottom: 1px solid var(--gf-border);
+  color: var(--gf-text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.gf-table tbody td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--gf-border-hairline);
+  color: var(--gf-text-1);
+  vertical-align: middle;
+}
+
+.gf-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.gf-table tbody tr {
+  transition: background-color 80ms linear;
+}
+
+.gf-table tbody tr:hover {
+  background: var(--gf-bg-surface-2);
+}
+
+.gf-table .col-right {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gf-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gf-sp-4);
+  padding: 11px 14px;
+  background: var(--gf-bg-surface);
+  border: 1px solid var(--gf-border-card);
+  border-radius: var(--gf-r-md);
+  transition: border-color var(--gf-dur-fast) var(--gf-ease-out);
+}
+
+.gf-list-item:hover {
+  border-color: var(--gf-border-strong);
+}
+
+/* 极克制的阶梯入场（封顶 6 项、18ms 步长，不造成高频筛选拖沓） */
+.gf-stagger-item {
+  animation: gf-item-enter 140ms var(--gf-ease-out) backwards;
+  animation-delay: calc(min(var(--gf-i, 0), 6) * 18ms);
+}
+
+.gf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--gf-text-3);
+}
+
+.gf-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--gf-r-md);
+  background: var(--gf-bg-surface-2);
+  border: 1px solid var(--gf-border-hairline);
+  color: var(--gf-text-3);
+  margin-bottom: 4px;
+}
+
+.gf-empty-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--gf-text-2);
+}
+
+.gf-empty-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--gf-text-3);
+}
+
+/* --------------------------------------------------------------------------
+   12. Toast Notifications & Native Dialog
+   -------------------------------------------------------------------------- */
+.gf-toast-stack {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.gf-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 248px;
+  max-width: 400px;
+  padding: 10px 14px;
+  border-radius: var(--gf-r-md);
+  background: var(--gf-bg-surface);
+  border: 1px solid var(--gf-border-strong);
+  border-left: 3px solid var(--gf-accent);
+  box-shadow: var(--gf-sh-md);
+  color: var(--gf-text-1);
+  font-size: 13px;
+  font-weight: 500;
+  animation: gf-toast-in var(--gf-dur-base) var(--gf-ease-out);
+}
+
+.gf-toast.is-closing {
+  animation: gf-toast-out var(--gf-dur-fast) var(--gf-ease-in-out) forwards;
+}
+
+.gf-toast--ok {
+  border-left-color: var(--gf-ok);
+}
+
+.gf-toast--ok .gf-icon {
+  color: var(--gf-ok);
+}
+
+.gf-toast--warn {
+  border-left-color: var(--gf-warn);
+}
+
+.gf-toast--warn .gf-icon {
+  color: var(--gf-warn);
+}
+
+.gf-toast--danger {
+  border-left-color: var(--gf-danger);
+}
+
+.gf-toast--danger .gf-icon {
+  color: var(--gf-danger);
+}
+
+.gf-toast--info {
+  border-left-color: var(--gf-info);
+}
+
+.gf-toast--info .gf-icon {
+  color: var(--gf-info);
+}
+
+dialog.gf-dialog {
+  padding: 0;
+  border: none;
+  border-radius: var(--gf-r-xl);
+  background: transparent;
+  color: var(--gf-text-1);
+  max-width: 430px;
+  width: calc(100vw - 48px);
+  overflow: visible;
+  box-shadow: none;
+}
+
+dialog.gf-dialog::backdrop {
+  background: var(--gf-bg-scrim);
+  backdrop-filter: blur(2px);
+  animation: gf-backdrop-in var(--gf-dur-dialog) var(--gf-ease-out);
+}
+
+dialog.gf-dialog[open] .gf-dialog-box {
+  animation: gf-dialog-in var(--gf-dur-dialog) var(--gf-ease-out);
+}
+
+dialog.gf-dialog.is-closing::backdrop {
+  animation: gf-backdrop-out var(--gf-dur-fast) var(--gf-ease-in-out) forwards;
+}
+
+dialog.gf-dialog.is-closing .gf-dialog-box {
+  animation: gf-dialog-out var(--gf-dur-fast) var(--gf-ease-in-out) forwards;
+}
+
+.gf-dialog-box {
+  background: var(--gf-bg-surface);
+  border: 1px solid var(--gf-border-strong);
+  border-radius: var(--gf-r-xl);
+  box-shadow: var(--gf-sh-lg);
+  overflow: hidden;
+}
+
+.gf-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 18px 20px 10px;
+}
+
+/* 弹窗图标默认中性精钢槽，仅危险/警告态赋予语义边界 */
+.gf-dialog-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--gf-r-md);
+  background: var(--gf-bg-surface-2);
+  border: 1px solid var(--gf-border);
+  color: var(--gf-text-2);
+  flex-shrink: 0;
+}
+
+.gf-dialog--danger .gf-dialog-icon {
+  background: var(--gf-danger-soft);
+  border-color: rgba(190, 46, 46, 0.24);
+  color: var(--gf-danger);
+}
+
+.gf-dialog--warn .gf-dialog-icon {
+  background: var(--gf-warn-soft);
+  border-color: rgba(179, 98, 10, 0.26);
+  color: var(--gf-warn);
+}
+
+.gf-dialog-title {
+  margin: 0;
+  font-family: var(--gf-font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--gf-text-1);
+}
+
+.gf-dialog-body {
+  padding: 4px 20px 18px;
+  font-size: 13px;
+  color: var(--gf-text-2);
+  line-height: 1.6;
+}
+
+.gf-dialog-target {
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-radius: var(--gf-r-sm);
+  background: var(--gf-bg-surface-2);
+  border: 1px solid var(--gf-border);
+  font-family: var(--gf-font-mono);
+  font-size: 12px;
+  color: var(--gf-text-1);
+  word-break: break-all;
+}
+
+.gf-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  background: var(--gf-bg-surface-2);
+  border-top: 1px solid var(--gf-border-hairline);
+}
+

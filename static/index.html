@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style id="mcsc-splash-style">
+    /* 完全仿照 PCL：主界面直接作为开场主体（无独立海报开屏、无遮罩层），html 底色与主窗 LightBg 一致防白闪 */
+    html { background-color: #f4f7fc; }
+    html[data-theme="dark"] { background-color: #101826; }
+  </style>
+  <script>
+    (function () {
+      // 首屏 CSS 绘制前恢复上次主题，避免黑夜模式冷启动先亮一下白天壁纸
+      try {
+        var th = localStorage.getItem('gf-theme') || 'light';
+        document.documentElement.setAttribute('data-theme', th === 'dark' ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <meta name="mcsc-token" content="" />
+  <title>PSL · 个人服务器启动器</title>
+  <link rel="icon" type="image/x-icon" href="/static/app-icon.ico?v=20261227-cmd2" />
+  <link rel="stylesheet" href="/web/css/styles/01-tokens.css" />
+  <link rel="stylesheet" href="/web/css/styles/02-base-icons.css?v=20261226-6" />
+  <link rel="stylesheet" href="/web/css/styles/03-shell.css" />
+  <link rel="stylesheet" href="/web/css/styles/04-states.css" />
+  <link rel="stylesheet" href="/web/css/styles/05-components.css" />
+  <link rel="stylesheet" href="/web/css/styles/06-views.css" />
+  <link rel="stylesheet" href="/web/css/styles/07-motion-responsive.css" />
+  <link rel="stylesheet" href="/web/css/v7/01-shell.css?v=20261227-1" />
+  <link rel="stylesheet" href="/web/css/v7/02-wizard.css" />
+  <link rel="stylesheet" href="/web/css/v7/03-native-frame.css" />
+  <link rel="stylesheet" href="/web/css/v7/04-diagnosis.css" />
+  <link rel="stylesheet" href="/web/css/v7/05-rules-import.css" />
+  <link rel="stylesheet" href="/web/css/v7/06-polish.css" />
+  <link rel="stylesheet" href="/web/css/v7/07-tools-logs.css" />
+  <link rel="stylesheet" href="/web/css/v7/08-mod-skin.css?v=20261225-2" />
+  <link rel="stylesheet" href="/web/css/v7/09-pcl-clean.css?v=20261228-4" />
+  <link rel="stylesheet" href="/web/css/v7/10-motion-kit.css?v=20261228-1" />
+  <link rel="stylesheet" href="/web/css/v7/11-account-login.css?v=20261228-6" />
+  <link rel="stylesheet" href="/web/css/v7/12-pcl-controls.css?v=20261228-1" />
+</head>
+<body>
+  <script>
+    (function () {
+      // 完全仿照 PCL FormMain_Loaded 原版参数与公式（来源 PCL2 原版源码 FormMain.xaml / FormMain.xaml.vb / ModAnimation.vb）：
+      // 初始 TransformPos.Y = 60、TransformRotate.Angle = -4；延迟 100ms；
+      // Y 600ms、Angle 500ms 的 AniEaseOutBack(Weak)，其中 Weak=2 -> p = 3 - Power*0.5 = 2，f(t)=1-(1-t)^p*cos(1.5πt)。
+      function clamp01(t) { return t < 0 ? 0 : (t > 1 ? 1 : t); }
+      function easeOutBackWeak(t) {
+        t = clamp01(t);
+        var u = 1 - t;
+        return 1 - u * u * Math.cos(1.5 * Math.PI * t);
+      }
+      var enterRunning = false;
+      window.__mcscPclEnter = function () {
+        if (enterRunning) return;
+        enterRunning = true;
+        // 在 .gf-app 上做位移而非 body：避免 transform 改变 position:fixed 弹窗的包含块
+        var stage = document.querySelector('.gf-app') || document.body;
+        var done = false;
+        var finish = function () {
+          if (done) return;
+          done = true;
+          enterRunning = false;
+          stage.style.transform = '';
+          stage.style.willChange = '';
+          stage.style.transformOrigin = '';
+        };
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+        if (document.hidden) { finish(); return; }
+        stage.style.transformOrigin = '50% 50%';
+        // 纯垂直平移直上 + 整数像素对齐：不旋转、不亚像素偏移，避免整页 GPU 纹理旋转导致中文文字发虚
+        // 硬兜底：即使 rAF 被节流/冻结，也保证 560ms 内释放 enterRunning 与全部内联样式
+        setTimeout(finish, 560);
+        var t0 = null;
+        function frame(now) {
+          if (done) return;
+          if (t0 === null) t0 = now;
+          var elapsed = now - t0;
+          var ty = clamp01((elapsed - 40) / 480);
+          var y = Math.round(36 * (1 - easeOutBackWeak(ty)));
+          if (elapsed >= 540 || ty >= 1) { finish(); return; }
+          stage.style.transform = 'translate3d(0,' + y + 'px,0)';
+          requestAnimationFrame(frame);
+        }
+        stage.style.transform = 'translate3d(0,36px,0)';
+        stage.style.willChange = 'transform';
+        setTimeout(function () { if (!done) requestAnimationFrame(frame); }, 30);
+      };
+
+      function sendNative(msg) {
+        try {
+          if (window.chrome && chrome.webview && chrome.webview.postMessage) chrome.webview.postMessage(msg);
+        } catch (_) {}
+      }
+      var lastPct = -1;
+      var doneCalled = false;
+      window.__mcscSplash = {
+        set: function (p, text) {
+          if (doneCalled) return;
+          var r = Math.max(1, Math.min(100, Math.round(Number(p) || 0)));
+          if (r <= lastPct) return; // 进度单调递增不倒退
+          lastPct = r;
+          sendNative('splash-pct:' + r);
+        },
+        done: function (opts) {
+          if (doneCalled) return;
+          doneCalled = true;
+          sendNative('splash-done');
+        }
+      };
+      // 预启动图标阶段任务栏先给一个起步进度；首帧壳渲染好后立刻通知 C# 交叉淡入主窗
+      sendNative('splash-pct:12');
+      var paintedSent = false;
+      function notifyPainted() {
+        if (paintedSent) return;
+        paintedSent = true;
+        sendNative('splash-painted');
+      }
+      window.addEventListener('DOMContentLoaded', function () {
+        requestAnimationFrame(notifyPainted);
+      });
+      window.addEventListener('load', function () { setTimeout(notifyPainted, 30); });
+      setTimeout(notifyPainted, 900);
+      // 2.5s 安全兜底（与桌面壳超时揭幕一致）：后端慢时也不让用户干等图标
+      setTimeout(function () { window.__mcscSplash.done({ force: true }); }, 2500);
+    })();
+  </script>
+  <!-- =========================================================================
+       GearForge (Batch 2: index.html) — Batch 3 (app.js) 动态元素钩子索引
+       =========================================================================
+       [根级 & 壳层]
+       - html[data-theme="light|dark"]
+       - #app[data-server-status="stopped|starting|running|stopping"]
+       - 导航按钮：[data-nav="overview|invite|backups|config|players|mods|logs"]
+       - 快捷跳转：[data-goto="<view>"]
+       - 打开目录：[data-open="server|backups|config"]
+       - 导航角标：#nav-badge-backups, #nav-badge-config, #nav-badge-players, #nav-badge-mods
+       - 侧栏状态：#sidebar-status-label, #sidebar-status-meta, #btn-sidebar-open-dir
+       - 顶栏元素：#topbar-title, #topbar-sub, #topbar-status-pill, #topbar-status-text,
+                  #btn-refresh-all, #btn-theme-toggle, #icon-theme-use
+
+       [Page 1: 总览 #view-overview]
+       - 错误条：#overview-error, #overview-error-msg, #btn-overview-error-close
+       - Hero 卡：#hero-motd, #hero-status-pill, #hero-status-text, #hero-status-desc,
+                  #hero-pid, #hero-port, #hero-addr, #btn-hero-copy-addr
+       - 启停与内存：#mem-picker ([data-mem="4|6|8|12"]), #btn-server-start, #btn-server-stop
+       - 快捷操作：#btn-quick-backup
+       - 四项统计：#stat-mem-val, #stat-mem-sub, #stat-uptime-val, #stat-uptime-sub,
+                  #stat-backups-val, #stat-backups-sub, #stat-mods-val, #stat-mods-sub
+       - 最近日志与指令：#overview-logs-body, #overview-cmd-form, #overview-cmd-input,
+                        #btn-overview-cmd-send, [data-quick-cmd="list|save-all|time set day|weather clear"]
+       - 运行环境：#env-server-dir, #env-java-path, #env-world-name, #env-port
+
+       [Page 2: 邀请联机 #view-invite]
+       - 异地穿透挂载点：#v7-invite-tunnel-mount
+       - 好友卡（零服务器口令互加 + MC 原生状态探测）：#vfr-card, #vfr-my-bar, #vfr-add-fold, #vfr-list
+       - 同 Wi-Fi 直连卡：#vln-lan-card, #vln-lan-body, #vln-wl-row
+       - 按需排查折叠卡：#vln-diag-card, #vln-diag-toggle, #vln-friend-id, #vln-diag-results
+
+       [Page 3: 世界备份 #view-backups]
+       - 世界横幅：#world-name, #world-exists-tag, #world-size, #world-mtime,
+                  #world-backup-count, #btn-backup-create
+       - 备份表格：#backups-count-tag, #btn-backups-refresh, #backups-tbody, #backups-empty
+
+       [Page 4: 服务器配置 #view-config]
+       - 表单：#config-form
+       - 字段：#cfg-motd, #cfg-gamemode, #cfg-difficulty, #cfg-max-players, #cfg-server-port,
+              #cfg-view-distance, #cfg-simulation-distance, #cfg-online-mode, #cfg-white-list,
+              #cfg-enforce-whitelist, #cfg-pvp, #cfg-allow-flight, #cfg-enable-command-block
+       - 脏状态浮条：#config-dirty-bar, #config-dirty-count, #btn-config-reset, #btn-config-save
+
+       [Page 5: 玩家 #view-players]
+       - 筛选：#players-filter ([data-player-filter="all|online|op|whitelist"])
+       - 计数：#players-cnt-all, #players-cnt-online, #players-cnt-op, #players-cnt-wl
+       - 搜索与添加：#players-search, #players-add-wl-form, #players-add-wl-input, #btn-players-add-wl
+       - 表格：#players-tbody, #players-empty
+
+       [Page 6: 模组 #view-mods]
+       - 汇总卡：#mods-stat-server, #mods-stat-client, #mods-stat-common, #mods-stat-diff, #mods-stat-diff-card
+       - 筛选：#mods-filter ([data-mod-filter="all|common|diff|only_server|only_client"])
+       - 计数：#mods-cnt-all, #mods-cnt-common, #mods-cnt-diff, #mods-cnt-only-server, #mods-cnt-only-client
+       - 搜索与刷新：#mods-search, #btn-mods-refresh
+       - 表格：#mods-tbody, #mods-empty
+
+       [Page 7: 日志 #view-logs]
+       - 级别筛选：#logs-level-filter ([data-log-level="all|info|warn|error"])
+       - 工具栏：#logs-search, #logs-count-tag, #logs-autoscroll, #btn-logs-copy, #btn-logs-clear, #btn-logs-refresh
+       - 终端与命令：#logs-body, #logs-cmd-form, #logs-cmd-input, #btn-logs-send
+
+       [全局反馈]
+       - Toast 容器：#toast-stack
+       - 确认弹窗：#dlg-confirm, #dlg-confirm-icon, #dlg-confirm-title, #dlg-confirm-message,
+                  #dlg-confirm-target, #dlg-confirm-cancel, #dlg-confirm-ok
+       ========================================================================= -->
+
+  <!-- =========================================================================
+       1. SVG 图标挂载点（图标组件独立在 web/js/icons/icons.js，由入口模块首行挂载）
+       ========================================================================= -->
+  <div id="gf-icon-sprite-mount"></div>
+
+  <!-- =========================================================================
+       2. 桌面应用壳层（Sidebar + Topbar + 7-View Main Viewport）
+       ========================================================================= -->
+  <div id="app" class="gf-app" data-server-status="stopped">
+    <!-- 侧边导航栏 -->
+    <aside class="gf-sidebar" aria-label="主导航">
+      <div class="gf-brand">
+        <div class="gf-brand-mark" aria-hidden="true">
+          <svg class="gf-brand-logo" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="gf-logo-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fe27e"/><stop offset="1" stop-color="#37903c"/></linearGradient>
+              <linearGradient id="gf-logo-grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9be872"/><stop offset="1" stop-color="#61bf4c"/></linearGradient>
+              <linearGradient id="gf-logo-dirt-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ad7a47"/><stop offset="1" stop-color="#7d5432"/></linearGradient>
+              <linearGradient id="gf-logo-dirt-r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#91623a"/><stop offset="1" stop-color="#5d3c21"/></linearGradient>
+            </defs>
+            <rect x="0.5" y="0.5" width="39" height="39" rx="11" fill="url(#gf-logo-bg)"/>
+            <rect x="0.5" y="0.5" width="39" height="39" rx="11" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1"/>
+            <polygon points="20,5.5 34.5,12.7 20,19.9 5.5,12.7" fill="url(#gf-logo-grass)"/>
+            <polygon points="5.5,12.7 20,19.9 20,23.6 17,22.1 17,20.8 13.6,19.1 13.6,21.1 10,19.3 10,17.9 7.6,16.7 7.6,18.2 5.5,16.4" fill="#62c04d"/>
+            <polygon points="34.5,12.7 20,19.9 20,23.6 22.8,22.2 22.8,20.9 26.2,19.2 26.2,21.2 29.8,19.4 29.8,17.9 32.4,16.6 32.4,18.1 34.5,16.4" fill="#4aa642"/>
+            <polygon points="5.5,16.4 20,23.6 20,33 5.5,25.8" fill="url(#gf-logo-dirt-l)"/>
+            <polygon points="34.5,16.4 20,23.6 20,33 34.5,25.8" fill="url(#gf-logo-dirt-r)"/>
+            <polygon points="6.8,19.4 9,20.5 9,22.9 6.8,21.8" fill="#6d4627" opacity=".55"/>
+            <polygon points="14,22.6 16.2,23.7 16.2,26.1 14,25" fill="#c08a5a" opacity=".6"/>
+            <polygon points="10.6,25.2 12.4,26.1 12.4,28.1 10.6,27.2" fill="#6d4627" opacity=".5"/>
+            <polygon points="27.6,19.2 29.8,18.1 29.8,20.4 27.6,21.5" fill="#684326" opacity=".55"/>
+            <polygon points="22,22.7 24.2,21.6 24.2,23.9 22,25" fill="#a2683f" opacity=".5"/>
+            <polygon points="29.8,24.4 32,23.2 32,25.1 29.8,26.3" fill="#684326" opacity=".5"/>
+            <polyline points="5.5,12.7 20,5.5 34.5,12.7" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1" stroke-linejoin="round"/>
+            <polyline points="20,19.9 20,33" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="gf-brand-meta">
+          <div class="gf-brand-name">PSL</div>
+          <div class="gf-brand-ver">个人服务器启动器</div>
+        </div>
+      </div>
+
+      <nav class="gf-nav">
+        <div class="gf-nav-label">控制台</div>
+        <button type="button" class="gf-nav-item is-active" data-nav="overview" aria-current="page">
+          <svg class="gf-icon"><use href="#icon-overview"></use></svg>
+          <span class="gf-nav-text">总览</span>
+        </button>
+        <button type="button" class="gf-nav-item" data-nav="invite">
+          <svg class="gf-icon"><use href="#icon-invite"></use></svg>
+          <span class="gf-nav-text">邀请联机</span>
+        </button>
+        <button type="button" class="gf-nav-item" data-nav="logs">
+          <svg class="gf-icon"><use href="#icon-logs"></use></svg>
+          <span class="gf-nav-text">运行日志</span>
+        </button>
+
+        <div class="gf-nav-label">世界与管理</div>
+        <button type="button" class="gf-nav-item" data-nav="backups">
+          <svg class="gf-icon"><use href="#icon-backups"></use></svg>
+          <span class="gf-nav-text">世界备份</span>
+          <span id="nav-badge-backups" class="gf-nav-badge">0</span>
+        </button>
+        <button type="button" class="gf-nav-item" data-nav="config">
+          <svg class="gf-icon"><use href="#icon-config"></use></svg>
+          <span class="gf-nav-text">服务器配置</span>
+          <span id="nav-badge-config" class="gf-nav-badge gf-nav-badge--warn is-hidden">未保存</span>
+        </button>
+        <button type="button" class="gf-nav-item" data-nav="players">
+          <svg class="gf-icon"><use href="#icon-players"></use></svg>
+          <span class="gf-nav-text">玩家管理</span>
+          <span id="nav-badge-players" class="gf-nav-badge">0</span>
+        </button>
+        <button type="button" class="gf-nav-item" data-nav="mods">
+          <svg class="gf-icon"><use href="#icon-mods"></use></svg>
+                  <span class="gf-nav-text">模组管理</span>
+          <span id="nav-badge-mods" class="gf-nav-badge">--</span>
+        </button>
+      </nav>
+
+      <!-- 侧栏底部实时状态卡 -->
+      <div class="gf-sidebar-footer">
+        <div class="gf-sidebar-status">
+          <span class="gf-status-dot" aria-hidden="true"></span>
+          <div class="gf-sidebar-status-info">
+            <div id="sidebar-status-label" class="gf-sidebar-status-label">已停止</div>
+            <div id="sidebar-status-meta" class="gf-sidebar-status-meta">PID -- · 端口 25565</div>
+          </div>
+        </div>
+        <div class="gf-sidebar-tools">
+          <button
+            type="button"
+            id="btn-sidebar-open-dir"
+            class="gf-btn gf-btn--ghost gf-btn--sm"
+            data-open="server"
+            style="flex: 1; justify-content: flex-start;"
+          >
+            <svg class="gf-icon gf-icon--sm"><use href="#icon-folder"></use></svg>
+            <span>打开服务端目录</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧主工作区 -->
+    <div class="gf-main">
+      <!-- 顶部栏 -->
+      <header class="gf-topbar">
+        <div class="gf-topbar-heading">
+          <h1 id="topbar-title" class="gf-topbar-title">总览</h1>
+          <p id="topbar-sub" class="gf-topbar-sub"></p>
+        </div>
+        <div class="gf-topbar-actions">
+          <div id="topbar-status-pill" class="gf-status-pill" role="status" aria-live="polite">
+            <span class="gf-status-dot" aria-hidden="true"></span>
+            <span class="gf-roll-slot">
+              <span id="topbar-status-text" class="gf-roll-val">已停止</span>
+            </span>
+          </div>
+          <button
+            type="button"
+            id="btn-refresh-all"
+            class="gf-btn gf-btn--ghost gf-btn--icon"
+            aria-label="刷新全部数据"
+            title="刷新状态与当前页面数据"
+          >
+            <svg class="gf-icon"><use href="#icon-refresh"></use></svg>
+          </button>
+          <button
+            type="button"
+            id="btn-theme-toggle"
+            class="gf-btn gf-btn--ghost gf-btn--icon"
+            aria-label="切换浅色或深色主题"
+            title="切换浅色 / 深色主题"
+          >
+            <svg class="gf-icon"><use id="icon-theme-use" href="#icon-moon"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- 7 个单页视口 -->
+      <main class="gf-viewport">
+        <!-- ===============================================================
+             Page 1: 总览 (#view-overview)
+             =============================================================== -->
+        <section id="view-overview" class="gf-view gf-p-overview is-active" aria-labelledby="topbar-title">
+          <div class="gf-stack gf-stack--lg">
+            <!-- 后端错误提示条（无错误时隐藏） -->
+            <div id="overview-error" class="gf-error-strip is-hidden" role="alert">
+              <div class="gf-row">
+                <svg class="gf-icon gf-icon--sm"><use href="#icon-alert"></use></svg>
+                <span id="overview-error-msg">服务端异常信息将在此显示</span>
+              </div>
+              <button
+                type="button"
+                id="btn-overview-error-close"
+                class="gf-btn gf-btn--ghost gf-btn--icon gf-btn--sm"
+                aria-label="关闭错误提示"
+              >
+                <svg class="gf-icon gf-icon--sm"><use href="#icon-close"></use></svg>
+              </button>
+            </div>
+
+            <!-- 状态 Hero 卡（顶部带四态进度流光条） -->
+            <div class="gf-hero-card">
+              <div class="gf-hero-left">
+                <div class="gf-hero-title-row">
+                  <h2 id="hero-motd" class="gf-hero-title">未命名服务器</h2>
+                  <span id="hero-status-pill" class="gf-status-pill">
+                    <span class="gf-status-dot" aria-hidden="true"></span>
+                    <span class="gf-roll-slot">
+                      <span id="hero-status-text" class="gf-roll-val">已停止</span>
+                    </span>
+                  </span>
+                </div>
+                <div id="hero-status-desc" class="gf-card-desc" style="margin: 0;">
+                  服务端当前未运行，选择分配内存后点击右侧按钮启动。
+                </div>
+                <div class="gf-hero-meta">
+                  <span class="gf-hero-meta-item">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-globe"></use></svg>
+                    <span>联机地址：</span>
+                    <strong id="hero-addr" class="gf-mono">--:25565</strong>
+                    <button
+                      type="button"
+                      id="btn-hero-copy-addr"
+                      class="gf-btn gf-btn--ghost gf-btn--icon gf-btn--sm"
+                      aria-label="复制局域网联机地址"
+                      title="复制局域网地址"
+                    >
+                      <svg class="gf-icon gf-icon--sm"><use href="#icon-copy"></use></svg>
+                    </button>
+                  </span>
+                  <span class="gf-hero-meta-item">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-cpu"></use></svg>
+                    <span>PID：<strong id="hero-pid" class="gf-mono">--</strong></span>
+                  </span>
+                  <span class="gf-hero-meta-item">
+                    <span>端口：<strong id="hero-port" class="gf-mono">25565</strong></span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="gf-hero-controls">
+                <div class="gf-mem-picker">
+                  <span class="gf-mem-picker-label">启动分配内存 (JVM)</span>
+                  <div id="mem-picker" class="gf-segmented" role="group" aria-label="选择启动内存">
+                    <button type="button" class="gf-seg-btn" data-mem="4">4 GB</button>
+                    <button type="button" class="gf-seg-btn" data-mem="6">6 GB</button>
+                    <button type="button" class="gf-seg-btn is-active" data-mem="8">8 GB</button>
+                    <button type="button" class="gf-seg-btn" data-mem="12">12 GB</button>
+                  </div>
+                </div>
+
+                <!-- 一屏唯一主按钮：启动 / 停止按状态切换主次 -->
+                <button type="button" id="btn-server-start" class="gf-btn gf-btn--primary gf-btn--lg">
+                  <svg class="gf-icon"><use href="#icon-play"></use></svg>
+                  <span>启动服务器</span>
+                </button>
+                <button type="button" id="btn-server-stop" class="gf-btn gf-btn--danger gf-btn--lg is-hidden">
+                  <svg class="gf-icon"><use href="#icon-stop"></use></svg>
+                  <span>停止服务器</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 四个核心指标卡片 -->
+            <div class="gf-grid gf-grid--4">
+              <div class="gf-metric">
+                <div class="gf-metric-head">
+                  <span>内存占用</span>
+                  <span class="gf-metric-icon" aria-hidden="true">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-cpu"></use></svg>
+                  </span>
+                </div>
+                <div class="gf-metric-val">
+                  <span class="gf-roll-slot">
+                    <span id="stat-mem-val" class="gf-roll-val">-- MB</span>
+                  </span>
+                </div>
+                <div id="stat-mem-sub" class="gf-metric-sub">已选上限 8 GB</div>
+              </div>
+
+              <div class="gf-metric">
+                <div class="gf-metric-head">
+                  <span>运行时长</span>
+                  <span class="gf-metric-icon" aria-hidden="true">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-clock"></use></svg>
+                  </span>
+                </div>
+                <div class="gf-metric-val">
+                  <span class="gf-roll-slot">
+                    <span id="stat-uptime-val" class="gf-roll-val">--:--:--</span>
+                  </span>
+                </div>
+                <div id="stat-uptime-sub" class="gf-metric-sub">未运行</div>
+              </div>
+
+              <div class="gf-metric">
+                <div class="gf-metric-head">
+                  <span>世界备份</span>
+                  <span class="gf-metric-icon" aria-hidden="true">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-backups"></use></svg>
+                  </span>
+                </div>
+                <div class="gf-metric-val">
+                  <span class="gf-roll-slot">
+                    <span id="stat-backups-val" class="gf-roll-val">0 份</span>
+                  </span>
+                </div>
+                <div id="stat-backups-sub" class="gf-metric-sub">当前世界 --</div>
+              </div>
+
+              <div class="gf-metric">
+                <div class="gf-metric-head">
+                  <span>已装模组</span>
+                  <span class="gf-metric-icon" aria-hidden="true">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-mods"></use></svg>
+                  </span>
+                </div>
+                <div class="gf-metric-val">
+                  <span class="gf-roll-slot">
+                    <span id="stat-mods-val" class="gf-roll-val">-- 个</span>
+                  </span>
+                </div>
+                <div id="stat-mods-sub" class="gf-metric-sub">等待比对双端</div>
+              </div>
+            </div>
+
+            <!-- 下半区：最近日志 + 快捷操作与环境 -->
+            <div class="gf-grid gf-grid--aside">
+              <!-- 最近日志与快捷指令 -->
+              <div class="gf-card gf-stack">
+                <div class="gf-card-head" style="margin-bottom: 0;">
+                  <div>
+                    <h3 class="gf-card-title">
+                      <svg class="gf-icon"><use href="#icon-logs"></use></svg>
+                      <span>最近日志</span>
+                    </h3>
+                    <p class="gf-card-desc">实时预览最新服务端输出，并支持直接发送常用指令</p>
+                  </div>
+                  <button type="button" class="gf-btn gf-btn--secondary gf-btn--sm" data-goto="logs">
+                    <span>完整控制台</span>
+                  </button>
+                </div>
+
+                <div class="gf-console" style="height: 215px;">
+                  <div id="overview-logs-body" class="gf-console-body" role="log" aria-live="polite">
+                    <div class="gf-log-line gf-log-line--info">
+                      <span class="gf-log-no">--</span>
+                      <span class="gf-log-text">等待读取服务端日志...</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <form id="overview-cmd-form" class="gf-cmd-inline">
+                    <input
+                      type="text"
+                      id="overview-cmd-input"
+                      class="gf-input gf-input--sm gf-mono"
+                      placeholder="输入服务端指令（如 list、save-all、say 准备重启）"
+                      autocomplete="off"
+                    />
+                    <button type="submit" id="btn-overview-cmd-send" class="gf-btn gf-btn--secondary gf-btn--sm">
+                      <svg class="gf-icon gf-icon--sm"><use href="#icon-send"></use></svg>
+                      <span>发送</span>
+                    </button>
+                  </form>
+                  <div class="gf-cmd-quick-chips" aria-label="快捷指令">
+                    <button type="button" class="gf-chip-btn" data-quick-cmd="list">查看在线 list</button>
+                    <button type="button" class="gf-chip-btn" data-quick-cmd="save-all">立即保存 save-all</button>
+                    <button type="button" class="gf-chip-btn" data-quick-cmd="time set day">调至白天</button>
+                    <button type="button" class="gf-chip-btn" data-quick-cmd="weather clear">切换晴天</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 快捷操作与本地环境 -->
+              <div class="gf-card gf-stack">
+                <div class="gf-card-head" style="margin-bottom: 0;">
+                  <div>
+                    <h3 class="gf-card-title">
+                      <svg class="gf-icon"><use href="#icon-folder"></use></svg>
+                      <span>快捷操作与环境</span>
+                    </h3>
+                    <p class="gf-card-desc">快速备份、邀请联机或直达本地目录</p>
+                  </div>
+                </div>
+
+                <div class="gf-grid gf-grid--2" style="gap: 10px;">
+                  <button type="button" id="btn-quick-backup" class="gf-btn gf-btn--secondary">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-save"></use></svg>
+                    <span>立即备份世界</span>
+                  </button>
+                  <button type="button" class="gf-btn gf-btn--secondary" data-goto="invite">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-invite"></use></svg>
+                    <span>邀请同学联机</span>
+                  </button>
+                </div>
+
+                <div class="gf-env-rows">
+                  <div class="gf-env-row">
+                    <span class="gf-env-key">当前世界</span>
+                    <span id="env-world-name" class="gf-env-val">world (--)</span>
+                  </div>
+                  <div class="gf-env-row">
+                    <span class="gf-env-key">监听端口</span>
+                    <span id="env-port" class="gf-env-val">25565</span>
+                  </div>
+                  <div class="gf-env-row">
+                    <span class="gf-env-key">服务端目录</span>
+                    <span id="env-server-dir" class="gf-env-val" title="">--</span>
+                  </div>
+                  <div class="gf-env-row">
+                    <span class="gf-env-key">Java 运行时</span>
+                    <span id="env-java-path" class="gf-env-val" title="">--</span>
+                  </div>
+                </div>
+
+                <div class="gf-open-bar" style="margin-top: 0;">
+                  <button type="button" class="gf-btn gf-btn--ghost gf-btn--sm" data-open="server">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-folder"></use></svg>
+                    <span>服务端目录</span>
+                  </button>
+                  <button type="button" class="gf-btn gf-btn--ghost gf-btn--sm" data-open="backups">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-backups"></use></svg>
+                    <span>备份目录</span>
+                  </button>
+                  <button type="button" class="gf-btn gf-btn--ghost gf-btn--sm" data-open="config">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-config"></use></svg>
+                    <span>配置文件</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             Page 2: 邀请联机 (#view-invite)
+             =============================================================== -->
+        <section id="view-invite" class="gf-view gf-p-invite" aria-label="邀请联机">
+          <div class="gf-stack gf-stack--lg vln-page-stack">
+            <!-- 1. 异地朋友连接（公网穿透卡由 20-tunnel.js 挂载到固定槽位） -->
+            <div id="v7-invite-tunnel-mount" class="vln-tunnel-mount"></div>
+            <!-- 房主开启穿透后自动出现的「发这一个地址给朋友」横条（26-pack-join.js 原地更新，不被隧道卡重绘冲掉） -->
+            <div id="vpj-host-strip" class="gf-card vln-card vpj-host-strip" role="region" aria-label="房主整合包分享地址" hidden></div>
+
+            <!-- 2. 好友（零服务器路线 A：口令互加 + MC 原生状态探测，静态骨架由 25-friends.js 驱动） -->
+            <section id="vfr-card" class="gf-card vln-card vfr-card" aria-label="好友">
+              <div class="vln-head">
+                <div class="vln-ico vfr-ico" aria-hidden="true">
+                  <svg class="gf-icon" viewBox="0 0 24 24"><use href="#icon-user-plus"></use></svg>
+                </div>
+                <div class="vln-titlebox">
+                  <h3 class="gf-card-title">好友</h3>
+                  <span class="vln-sub" id="vfr-sub">加一次口令互加好友，之后谁在开服、几个人在线一眼看到（不用服务器）</span>
+                </div>
+                <div class="vfr-head-acts">
+                  <button type="button" class="vfr-icon-btn" id="vfr-btn-refresh" title="刷新好友状态" aria-label="刷新好友状态">
+                    <svg class="gf-icon" viewBox="0 0 24 24"><use href="#icon-refresh"></use></svg>
+                  </button>
+                  <button type="button" class="vfr-btn-sub vfr-add-toggle" id="vfr-btn-add" aria-expanded="false" aria-controls="vfr-add-fold">
+                    <svg class="gf-icon" viewBox="0 0 24 24"><use href="#icon-plus"></use></svg><span>加好友</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 我的名片横条：一键复制口令发给朋友 -->
+              <div class="vfr-my-bar" id="vfr-my-bar">
+                <div class="vfr-my-main">
+                  <div class="vfr-my-line1">
+                    <span class="vfr-my-label">我的好友口令</span>
+                    <span class="vfr-my-name" id="vfr-my-name"></span>
+                  </div>
+                  <div class="vfr-my-line2">
+                    <span class="vfr-my-addr" id="vfr-my-addr"></span>
+                    <span class="vfr-my-hint" id="vfr-my-hint"></span>
+                  </div>
+                </div>
+                <div class="vfr-my-acts">
+                  <button type="button" class="vfr-icon-btn" id="vfr-btn-edit-my" title="设置我的昵称与游戏 ID" aria-label="设置我的昵称与游戏 ID" aria-expanded="false" aria-controls="vfr-my-fold">
+                    <svg class="gf-icon" viewBox="0 0 24 24"><use href="#icon-edit"></use></svg>
+                  </button>
+                  <button type="button" class="vfr-btn-primary" id="vfr-btn-copy-my">复制我的口令</button>
+                </div>
+              </div>
+
+              <!-- 我的名片编辑折叠 -->
+              <div id="vfr-my-fold" class="vfr-fold" data-fold-open="0" style="height:0px;overflow:hidden" inert>
+                <div class="vfr-fold-inner">
+                  <div class="vfr-edit-grid">
+                    <label class="vfr-field"><span>朋友列表里显示我的昵称</span><input type="text" id="vfr-my-nick" maxlength="24" placeholder="例如：老阿杰" autocomplete="off" /></label>
+                    <label class="vfr-field"><span>我的 MC 游戏 ID（朋友一键加白用）</span><input type="text" id="vfr-my-mcid" maxlength="16" placeholder="字母/数字/下划线，选填" autocomplete="off" spellcheck="false" /></label>
+                  </div>
+                  <div class="vfr-edit-acts">
+                    <span class="vfr-inline-err" id="vfr-my-err"></span>
+                    <button type="button" class="vfr-btn-ghost" data-vfr-act="cancel-my">取消</button>
+                    <button type="button" class="vfr-btn-sub" data-vfr-act="save-my">保存</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 加好友折叠：一个输入框通吃口令 / IP:端口 / 整段邀请文字 -->
+              <div id="vfr-add-fold" class="vfr-fold" data-fold-open="0" style="height:0px;overflow:hidden" inert>
+                <div class="vfr-fold-inner">
+                  <div class="vfr-add-form">
+                    <input type="text" id="vfr-add-input" class="vfr-input" placeholder="粘贴好友口令、IP:端口，或直接粘朋友发来的整段邀请文字" maxlength="4096" autocomplete="off" spellcheck="false" />
+                    <button type="button" class="vfr-btn-primary" id="vfr-btn-do-add">添加</button>
+                  </div>
+                  <div class="vfr-add-hint" id="vfr-add-hint">把朋友发的整段话直接粘进来也能认出地址 · 只有局域网地址的好友，需要你在同一 Wi-Fi 下才能连</div>
+                </div>
+              </div>
+
+              <!-- 识别到房主整合包分享地址时展开的面板（子节点常驻复用，轮询只改文字/宽度/显隐，不重建 DOM） -->
+              <div id="vpj-fold" class="vpj-fold" data-fold-open="0" style="height:0px;overflow:hidden" inert>
+                <div class="vpj-inner" id="vpj-inner">
+                  <div class="vpj-box" id="vpj-box">
+                    <div id="vpj-view-preview" class="vpj-view">
+                      <div class="vpj-head">
+                        <span class="vpj-tag">整合包分享</span>
+                        <strong class="vpj-name" id="vpj-name"></strong>
+                        <span class="vpj-meta" id="vpj-meta"></span>
+                      </div>
+                      <div class="vpj-line" id="vpj-stats"></div>
+                      <div class="vpj-status" id="vpj-status"></div>
+                      <div class="vpj-acc" id="vpj-acc"></div>
+                      <div class="vpj-acts">
+                        <button type="button" class="vfr-btn-primary" id="vpj-btn-main">一键补齐并进服</button>
+                        <button type="button" class="vfr-btn-sub" id="vpj-btn-dl">仅下载</button>
+                        <button type="button" class="vfr-btn-ghost-sm" id="vpj-btn-login-preview" hidden>登录游戏账号</button>
+                      </div>
+                    </div>
+                    <div id="vpj-view-progress" class="vpj-view" hidden>
+                      <div class="vpj-head">
+                        <span class="vpj-tag">正在准备</span>
+                        <strong class="vpj-name" id="vpj-prog-name"></strong>
+                        <span class="vpj-pct" id="vpj-prog-pct">0%</span>
+                      </div>
+                      <div class="vpj-bar"><div class="vpj-bar-fill" id="vpj-prog-fill"></div></div>
+                      <div class="vpj-prog-foot">
+                        <span class="vpj-detail" id="vpj-prog-detail"></span>
+                        <button type="button" class="vfr-btn-sm" id="vpj-btn-cancel">取消</button>
+                      </div>
+                    </div>
+                    <div id="vpj-view-result" class="vpj-view" hidden>
+                      <div class="vpj-result-title" id="vpj-res-title"></div>
+                      <div class="vpj-line" id="vpj-res-desc"></div>
+                      <div class="vpj-diag" id="vpj-res-diag" hidden></div>
+                      <div class="vpj-log" id="vpj-res-log" hidden></div>
+                      <div class="vpj-acts">
+                        <button type="button" class="vfr-btn-primary" id="vpj-btn-res-main">继续</button>
+                        <button type="button" class="vfr-btn-sub" id="vpj-btn-res-sub">收起</button>
+                        <button type="button" class="vfr-btn-ghost-sm" id="vpj-btn-login-res" hidden>去登录账号</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 好友列表：行节点按结构签名复用，轮询只改状态文字，绝不整列重建 -->
+              <div id="vfr-list" class="vfr-list" aria-live="off"></div>
+              <div class="vfr-foot">口令只含昵称和地址，不含任何密码 · 好友列表只存在你自己电脑里 · 朋友没开服时显示「未开服」</div>
+            </section>
+
+            <!-- 3. 同 Wi-Fi / 局域网直连：一个主地址 + 两个明确按钮 -->
+            <section id="vln-lan-card" class="gf-card vln-card" aria-label="同一 Wi-Fi 直连">
+              <div class="vln-head">
+                <div class="vln-ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>
+                </div>
+                <div class="vln-titlebox">
+                  <h3 class="gf-card-title">同一 Wi-Fi 直连</h3>
+                  <span class="vln-sub" id="vln-lan-sub">朋友和你连同一个 Wi-Fi / 路由器时，直接用下面这串地址，不需要开启穿透</span>
+                </div>
+                <span class="vln-state" id="vln-lan-state"></span>
+              </div>
+              <div id="vln-lan-body" class="vln-body"></div>
+              <!-- 白名单内联加人放在静态骨架里：开关只切 hidden，轮询绝不重写输入框 -->
+              <div id="vln-wl-row" class="vln-wl-row" hidden>
+                <span class="vln-wl-tip" id="vln-wl-tip">已开白名单：朋友 ID 加进来他才能进（对公网和局域网同时生效）</span>
+                <div class="vln-wl-form">
+                  <input type="text" id="vln-wl-inline-input" class="vln-input vln-input--sm" placeholder="朋友游戏 ID" maxlength="32" autocomplete="off" spellcheck="false" />
+                  <button type="button" class="vln-btn-sub-sm" id="vln-wl-inline-btn">加入白名单</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 4. 朋友连不上？按需排查：默认收起，平时不跑检测不亮黄标 -->
+            <section id="vln-diag-card" class="gf-card vln-card vln-diag-card">
+              <button type="button" class="vln-diag-bar" id="vln-diag-toggle" aria-expanded="false" aria-controls="vln-diag-fold">
+                <div class="vln-diag-bar-l">
+                  <span class="vln-diag-ico" aria-hidden="true">?</span>
+                  <div>
+                    <div class="vln-diag-title">朋友连不上？输入他的游戏 ID 帮你查原因</div>
+                    <div class="vln-diag-sub">点开才检查真实端口、绑定地址、白名单和地址类型；能修的给你一键修好</div>
+                  </div>
+                </div>
+                <span class="vln-diag-pill" id="vln-diag-pill">展开排查</span>
+              </button>
+              <div id="vln-diag-fold" class="vln-diag-fold" data-fold-open="0" style="height:0px;overflow:hidden">
+                <div class="vln-fold-inner">
+                  <div class="vln-diag-toolbar">
+                    <input type="text" id="vln-friend-id" class="vln-input" placeholder="朋友游戏 ID（选填；填了能精确查他为什么进不来）" maxlength="32" autocomplete="off" spellcheck="false" />
+                    <button type="button" class="vln-btn-primary" id="vln-diag-run">开始检查</button>
+                  </div>
+                  <div id="vln-diag-results" class="vln-diag-results" aria-live="polite">
+                    <div class="vln-diag-empty">正在准备检查…</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             Page 3: 世界备份 (#view-backups)
+             =============================================================== -->
+        <section id="view-backups" class="gf-view gf-p-backups" aria-label="世界备份">
+          <div class="gf-stack gf-stack--lg">
+            <!-- 当前世界信息横幅 -->
+            <div class="gf-world-banner">
+              <div class="gf-world-info">
+                <div class="gf-world-emblem" aria-hidden="true">
+                  <svg class="gf-icon gf-icon--lg"><use href="#icon-globe"></use></svg>
+                </div>
+                <div>
+                  <div class="gf-row" style="gap: 10px;">
+                    <h2 id="world-name" class="gf-world-name">world</h2>
+                    <span id="world-exists-tag" class="gf-tag gf-tag--neutral">检测中</span>
+                  </div>
+                  <div class="gf-world-meta">
+                    <span>体积：<strong id="world-size" class="gf-mono">--</strong></span>
+                    <span>最近修改：<strong id="world-mtime" class="gf-mono">--</strong></span>
+                    <span>历史备份：<strong id="world-backup-count" class="gf-mono">0 份</strong></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="gf-row">
+                <button type="button" class="gf-btn gf-btn--secondary" data-open="backups">
+                  <svg class="gf-icon gf-icon--sm"><use href="#icon-folder"></use></svg>
+                  <span>打开备份目录</span>
+                </button>
+                <button type="button" id="btn-backup-create" class="gf-btn gf-btn--primary">
+                  <svg class="gf-icon gf-icon--sm"><use href="#icon-save"></use></svg>
+                  <span>立即备份</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 备份列表表格 -->
+            <div class="gf-stack" style="gap: 12px;">
+              <div class="gf-toolbar">
+                <div class="gf-row" style="gap: 10px;">
+                  <h3 class="gf-card-title" style="font-size: 14.5px;">备份快照列表</h3>
+                  <span id="backups-count-tag" class="gf-tag gf-tag--neutral">0 项</span>
+                </div>
+                <button type="button" id="btn-backups-refresh" class="gf-btn gf-btn--ghost gf-btn--sm">
+                  <svg class="gf-icon gf-icon--sm"><use href="#icon-refresh"></use></svg>
+                  <span>刷新列表</span>
+                </button>
+              </div>
+
+              <div class="gf-table-wrap">
+                <table class="gf-table" aria-label="世界备份列表">
+                  <thead>
+                    <tr>
+                      <th>备份文件名</th>
+                      <th>体积</th>
+                      <th>创建时间</th>
+                      <th class="col-right">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="backups-tbody"></tbody>
+                </table>
+                <div id="backups-empty" class="gf-empty is-hidden">
+                  <div class="gf-empty-icon">
+                    <svg class="gf-icon gf-icon--lg"><use href="#icon-backups"></use></svg>
+                  </div>
+                  <p class="gf-empty-title">暂无世界备份</p>
+                  <p class="gf-empty-desc">点击右上角「立即备份」为当前世界创建第一份压缩快照。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             Page 4: 服务器配置 (#view-config)
+             =============================================================== -->
+        <section id="view-config" class="gf-view gf-p-config" aria-label="服务器配置">
+          <form id="config-form" class="gf-stack gf-stack--lg" autocomplete="off">
+            <div class="gf-toolbar">
+              <div class="gf-hint">修改 <code>server.properties</code> 后需保存生效，部分底层项（如端口、验证模式）需重启服务端。</div>
+              <button type="button" class="gf-btn gf-btn--secondary gf-btn--sm" data-v7-act="open-rules-import" title="从其它实例导入 server.properties 规则、白名单、OP 列表（先预览差异，确认后才写入并备份）">
+                <span>从其它实例导入规则</span>
+              </button>
+              <button type="button" class="gf-btn gf-btn--secondary gf-btn--sm" data-open="config">
+                <svg class="gf-icon gf-icon--sm"><use href="#icon-folder"></use></svg>
+                <span>打开配置文件目录</span>
+              </button>
+            </div>
+
+            <div class="gf-config-grid">
+              <!-- 左列 -->
+              <div class="gf-stack">
+                <!-- 基础与世界设定 -->
+                <div class="gf-card">
+                  <div class="gf-config-group-head">
+                    <h3 class="gf-card-title">
+                      <svg class="gf-icon"><use href="#icon-config"></use></svg>
+                      <span>基础与世界规则</span>
+                    </h3>
+                    <span class="gf-tag gf-tag--neutral">server.properties</span>
+                  </div>
+
+                  <div class="gf-config-fields">
+                    <div class="gf-field">
+                      <label class="gf-label" for="cfg-motd">服务器名称（MOTD）</label>
+                      <input type="text" id="cfg-motd" name="motd" class="gf-input" placeholder="例如：同学服（会显示在多人游戏列表）" />
+                      <span class="gf-hint">显示在玩家游戏内多人服务器列表中的副标题。</span>
+                    </div>
+
+                    <div class="gf-config-row-2">
+                      <div class="gf-field">
+                        <label class="gf-label" for="cfg-gamemode">默认游戏模式</label>
+                        <select id="cfg-gamemode" name="gamemode" class="gf-select">
+                          <option value="survival">生存模式 (survival)</option>
+                          <option value="creative">创造模式 (creative)</option>
+                          <option value="adventure">冒险模式 (adventure)</option>
+                          <option value="spectator">旁观模式 (spectator)</option>
+                        </select>
+                      </div>
+
+                      <div class="gf-field">
+                        <label class="gf-label" for="cfg-difficulty">世界难度</label>
+                        <select id="cfg-difficulty" name="difficulty" class="gf-select">
+                          <option value="peaceful">和平 (peaceful)</option>
+                          <option value="easy">简单 (easy)</option>
+                          <option value="normal">普通 (normal)</option>
+                          <option value="hard">困难 (hard)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="gf-config-row-2">
+                      <div class="gf-field">
+                        <label class="gf-label" for="cfg-max-players">最大在线人数</label>
+                        <select id="cfg-max-players" name="max-players" class="gf-select">
+                          <option value="5">5 人（小聚）</option>
+                          <option value="10" selected>10 人（推荐）</option>
+                          <option value="20">20 人</option>
+                          <option value="30">30 人</option>
+                          <option value="50">50 人（大服）</option>
+                          <option value="100">100 人</option>
+                        </select>
+                      </div>
+
+                      <div class="gf-field">
+                        <label class="gf-label" for="cfg-server-port">监听端口</label>
+                        <input
+                          type="number"
+                          id="cfg-server-port"
+                          name="server-port"
+                          class="gf-input gf-mono"
+                          min="1024"
+                          max="65535"
+                          value="25565"
+                          readonly
+                          title="端口为当前只读展示项，如需修改请直接编辑 server.properties"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 性能与视距 -->
+                <div class="gf-card">
+                  <div class="gf-config-group-head">
+                    <h3 class="gf-card-title">
+                      <svg class="gf-icon"><use href="#icon-cpu"></use></svg>
+                      <span>性能与区块视距</span>
+                    </h3>
+                    <span class="gf-tag gf-tag--info">影响内存与 TPS</span>
+                  </div>
+
+                  <div class="gf-config-fields">
+                    <div class="gf-config-row-2">
+                      <div class="gf-field">
+                        <label class="gf-label" for="cfg-view-distance">视距（view-distance）</label>
+                        <select id="cfg-view-distance" name="view-distance" class="gf-select">
+                          <option value="4">4 区块（低配最流畅）</option>
+                          <option value="6">6 区块（省内存）</option>
+                          <option value="8" selected>8 区块（推荐均衡）</option>
+                          <option value="10">10 区块（视野开阔）</option>
+                          <option value="12">12 区块（大视野）</option>
+                          <option value="16">16 区块（远景全开）</option>
+                        </select>
+                        <span class="gf-hint">推荐 8–12 区块，Create 机械多时建议 8–10。</span>
+                      </div>
+
+                      <div class="gf-field">
+                        <label class="gf-label" for="cfg-simulation-distance">模拟距离（simulation-distance）</label>
+                        <select id="cfg-simulation-distance" name="simulation-distance" class="gf-select">
+                          <option value="4">4 区块（省性能）</option>
+                          <option value="6">6 区块（流畅）</option>
+                          <option value="8" selected>8 区块（推荐）</option>
+                          <option value="10">10 区块（适中）</option>
+                          <option value="12">12 区块（高负载）</option>
+                          <option value="16">16 区块（机械全开慎选）</option>
+                        </select>
+                        <span class="gf-hint">控制红石、生物与机械动力动态刻运算范围。</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 右列 -->
+              <div class="gf-stack">
+                <!-- 联机安全与准入 -->
+                <div class="gf-card">
+                  <div class="gf-config-group-head">
+                    <h3 class="gf-card-title">
+                      <svg class="gf-icon"><use href="#icon-shield"></use></svg>
+                      <span>联机验证与白名单</span>
+                    </h3>
+                  </div>
+
+                  <div>
+                    <div class="gf-field gf-field--inline">
+                      <div>
+                        <div class="gf-label">正版验证（online-mode）</div>
+                        <div class="gf-hint">关闭后允许离线启动器账号加入；建议同时开启下方白名单。</div>
+                      </div>
+                      <label class="gf-switch">
+                        <input type="checkbox" id="cfg-online-mode" name="online-mode" />
+                        <span class="gf-switch-track"><span class="gf-switch-thumb"></span></span>
+                      </label>
+                    </div>
+
+                    <div class="gf-field gf-field--inline">
+                      <div>
+                        <div class="gf-label">启用白名单（white-list）</div>
+                        <div class="gf-hint">仅白名单内的玩家可以连接本服务器。</div>
+                      </div>
+                      <label class="gf-switch">
+                        <input type="checkbox" id="cfg-white-list" name="white-list" />
+                        <span class="gf-switch-track"><span class="gf-switch-thumb"></span></span>
+                      </label>
+                    </div>
+
+                    <div class="gf-field gf-field--inline">
+                      <div>
+                        <div class="gf-label">强制白名单（enforce-whitelist）</div>
+                        <div class="gf-hint">重载白名单时立即踢出不在列表中的在线玩家。</div>
+                      </div>
+                      <label class="gf-switch">
+                        <input type="checkbox" id="cfg-enforce-whitelist" name="enforce-whitelist" />
+                        <span class="gf-switch-track"><span class="gf-switch-thumb"></span></span>
+                      </label>
+                    </div>
+
+                    <div class="gf-field" style="padding-top:12px">
+                      <label class="gf-label" for="cfg-spawn-protection">出生点保护范围（spawn-protection）</label>
+                      <select id="cfg-spawn-protection" name="spawn-protection" class="gf-select">
+                        <option value="0">0 格（关闭出生点保护）</option>
+                        <option value="4">4 格（默认）</option>
+                        <option value="8">8 格</option>
+                        <option value="16">16 格</option>
+                        <option value="32">32 格</option>
+                      </select>
+                      <span class="gf-hint">保护出生点周围方块不被普通玩家破坏，死亡掉落点附近常调 0 或 4。</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 玩法与权限开关 -->
+                <div class="gf-card">
+                  <div class="gf-config-group-head">
+                    <h3 class="gf-card-title">
+                      <svg class="gf-icon"><use href="#icon-gear"></use></svg>
+                      <span>玩法与机制开关</span>
+                    </h3>
+                  </div>
+
+                  <div>
+                    <div class="gf-field gf-field--inline">
+                      <div>
+                        <div class="gf-label">允许玩家伤害（pvp）</div>
+                        <div class="gf-hint">关闭后队友之间无法互相造成近战与远程伤害。</div>
+                      </div>
+                      <label class="gf-switch">
+                        <input type="checkbox" id="cfg-pvp" name="pvp" />
+                        <span class="gf-switch-track"><span class="gf-switch-thumb"></span></span>
+                      </label>
+                    </div>
+
+                    <div class="gf-field gf-field--inline">
+                      <div>
+                        <div class="gf-label">允许飞行（allow-flight）</div>
+                        <div class="gf-hint">Create 列车/喷气装置等模组强烈建议开启，避免误踢。</div>
+                      </div>
+                      <label class="gf-switch">
+                        <input type="checkbox" id="cfg-allow-flight" name="allow-flight" />
+                        <span class="gf-switch-track"><span class="gf-switch-thumb"></span></span>
+                      </label>
+                    </div>
+
+                    <div class="gf-field gf-field--inline">
+                      <div>
+                        <div class="gf-label">启用命令方块（enable-command-block）</div>
+                        <div class="gf-hint">允许 OP 在世界中放置与运行命令方块。</div>
+                      </div>
+                      <label class="gf-switch">
+                        <input type="checkbox" id="cfg-enable-command-block" name="enable-command-block" />
+                        <span class="gf-switch-track"><span class="gf-switch-thumb"></span></span>
+                      </label>
+                    </div>
+
+                    <div class="gf-field gf-field--inline">
+                      <div>
+                        <div class="gf-label">开启下界维度（allow-nether）</div>
+                        <div class="gf-hint">关闭后玩家无法通过下界传送门进入地狱世界（整合包玩法慎关）。</div>
+                      </div>
+                      <label class="gf-switch">
+                        <input type="checkbox" id="cfg-allow-nether" name="allow-nether" />
+                        <span class="gf-switch-track"><span class="gf-switch-thumb"></span></span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+
+          <!-- 未保存配置悬浮条（修改后滑出，唯一主操作：保存配置） -->
+          <div id="config-dirty-bar" class="gf-dirty-bar" role="region" aria-label="未保存配置操作栏">
+            <div class="gf-dirty-info">
+              <span class="gf-dirty-dot" aria-hidden="true"></span>
+              <span id="config-dirty-count">有未保存的配置更改</span>
+            </div>
+            <div class="gf-row">
+              <button type="button" id="btn-config-reset" class="gf-btn gf-btn--secondary">
+                <span>放弃更改</span>
+              </button>
+              <button type="button" id="btn-config-save" class="gf-btn gf-btn--primary">
+                <svg class="gf-icon gf-icon--sm"><use href="#icon-save"></use></svg>
+                <span>保存配置</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             Page 5: 玩家管理 (#view-players)
+             =============================================================== -->
+        <section id="view-players" class="gf-view gf-p-players" aria-label="玩家管理">
+          <div class="gf-stack">
+            <!-- 工具栏：筛选 Pill + 搜索 + 添加白名单 -->
+            <div class="gf-toolbar">
+              <div id="players-filter" class="gf-segmented" role="tablist" aria-label="按状态筛选玩家">
+                <button type="button" class="gf-seg-btn is-active" data-player-filter="all" role="tab" aria-selected="true">
+                  <span>全部</span>
+                  <span id="players-cnt-all" class="gf-seg-count">0</span>
+                </button>
+                <button type="button" class="gf-seg-btn" data-player-filter="online" role="tab" aria-selected="false">
+                  <span>在线</span>
+                  <span id="players-cnt-online" class="gf-seg-count">0</span>
+                </button>
+                <button type="button" class="gf-seg-btn" data-player-filter="op" role="tab" aria-selected="false">
+                  <span>OP 管理员</span>
+                  <span id="players-cnt-op" class="gf-seg-count">0</span>
+                </button>
+                <button type="button" class="gf-seg-btn" data-player-filter="whitelist" role="tab" aria-selected="false">
+                  <span>白名单</span>
+                  <span id="players-cnt-wl" class="gf-seg-count">0</span>
+                </button>
+              </div>
+
+              <div class="gf-row gf-row--wrap" style="gap: 10px;">
+                <div class="gf-search-box" style="min-width: 190px;">
+                  <svg class="gf-icon gf-icon--sm"><use href="#icon-search"></use></svg>
+                  <input
+                    type="search"
+                    id="players-search"
+                    class="gf-input gf-input--sm"
+                    placeholder="搜索玩家 ID..."
+                    aria-label="搜索玩家"
+                  />
+                </div>
+
+                <form id="players-add-wl-form" class="gf-row" style="gap: 8px;">
+                  <input
+                    type="text"
+                    id="players-add-wl-input"
+                    class="gf-input gf-input--sm gf-mono"
+                    placeholder="输入玩家名加入白名单"
+                    style="width: 185px;"
+                    autocomplete="off"
+                    aria-label="输入玩家名加入白名单"
+                  />
+                  <button type="submit" id="btn-players-add-wl" class="gf-btn gf-btn--primary gf-btn--sm">
+                    <svg class="gf-icon gf-icon--sm"><use href="#icon-user-plus"></use></svg>
+                    <span>添加白名单</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- 玩家表格 -->
+            <div class="gf-table-wrap">
+              <table class="gf-table" aria-label="玩家列表">
+                <thead>
+                  <tr>
+                    <th>玩家</th>
+                    <th>在线状态</th>
+                    <th>权限与准入</th>
+                    <th class="col-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="players-tbody"></tbody>
+              </table>
+              <div id="players-empty" class="gf-empty is-hidden">
+                <div class="gf-empty-icon">
+                  <svg class="gf-icon gf-icon--lg"><use href="#icon-players"></use></svg>
+                </div>
+                <p class="gf-empty-title">暂无符合条件的玩家</p>
+                <p class="gf-empty-desc">可在右上方直接输入玩家 ID 加入白名单，或等待同学进服后自动记录。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             Page 6: 模组对比 (#view-mods)
+             =============================================================== -->
+        <section id="view-mods" class="gf-view gf-p-mods" aria-label="模组对比">
+          <div class="gf-stack">
+            <!-- 双端模组汇总卡片 -->
+            <div class="gf-mods-summary">
+              <div class="gf-mod-stat">
+                <div class="gf-mod-stat-label">服务端模组</div>
+                <div id="mods-stat-server" class="gf-mod-stat-num">--</div>
+              </div>
+              <div class="gf-mod-stat">
+                <div class="gf-mod-stat-label">本地客户端模组</div>
+                <div id="mods-stat-client" class="gf-mod-stat-num">--</div>
+              </div>
+              <div class="gf-mod-stat gf-mod-stat--ok">
+                <div class="gf-mod-stat-label">双端一致</div>
+                <div id="mods-stat-common" class="gf-mod-stat-num">--</div>
+              </div>
+              <div id="mods-stat-diff-card" class="gf-mod-stat gf-mod-stat--warn">
+                <div class="gf-mod-stat-label">存在差异</div>
+                <div id="mods-stat-diff" class="gf-mod-stat-num">0</div>
+              </div>
+            </div>
+
+            <!-- 工具栏：筛选 Pill + 搜索 + 重新比对 -->
+            <div class="gf-toolbar">
+              <div id="mods-filter" class="gf-segmented" role="tablist" aria-label="按对比结果筛选模组">
+                <button type="button" class="gf-seg-btn is-active" data-mod-filter="all" role="tab" aria-selected="true">
+                  <span>全部</span>
+                  <span id="mods-cnt-all" class="gf-seg-count">0</span>
+                </button>
+                <button type="button" class="gf-seg-btn" data-mod-filter="common" role="tab" aria-selected="false">
+                  <span>一致</span>
+                  <span id="mods-cnt-common" class="gf-seg-count">0</span>
+                </button>
+                <button type="button" class="gf-seg-btn" data-mod-filter="diff" role="tab" aria-selected="false">
+                  <span>体积差异</span>
+                  <span id="mods-cnt-diff" class="gf-seg-count">0</span>
+                </button>
+                <button type="button" class="gf-seg-btn" data-mod-filter="only_server" role="tab" aria-selected="false">
+                  <span>仅服务端</span>
+                  <span id="mods-cnt-only-server" class="gf-seg-count">0</span>
+                </button>
+                <button type="button" class="gf-seg-btn" data-mod-filter="only_client" role="tab" aria-selected="false">
+                  <span>仅客户端</span>
+                  <span id="mods-cnt-only-client" class="gf-seg-count">0</span>
+                </button>
+              </div>
+
+              <div class="gf-row" style="gap: 10px;">
+                <div class="gf-search-box">
+                  <svg class="gf-icon gf-icon--sm"><use href="#icon-search"></use></svg>
+                  <input
+                    type="search"
+                    id="mods-search"
+                    class="gf-input gf-input--sm"
+                    placeholder="搜索模组文件名..."
+                    aria-label="搜索模组"
+                  />
+                </div>
+                <button type="button" id="btn-mods-refresh" class="gf-btn gf-btn--primary gf-btn--sm">
+                  <svg class="gf-icon gf-icon--sm"><use href="#icon-refresh"></use></svg>
+                  <span>重新比对</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 模组表格 -->
+            <div class="gf-table-wrap">
+              <table class="gf-table" aria-label="模组对比列表">
+                <thead>
+                  <tr>
+                    <th>模组文件 (.jar)</th>
+                    <th>双端状态</th>
+                    <th>大小</th>
+                    <th class="col-right">对比说明</th>
+                  </tr>
+                </thead>
+                <tbody id="mods-tbody"></tbody>
+              </table>
+              <div id="mods-empty" class="gf-empty is-hidden">
+                <div class="gf-empty-icon">
+                  <svg class="gf-icon gf-icon--lg"><use href="#icon-mods"></use></svg>
+                </div>
+                <p class="gf-empty-title">当前筛选条件下没有模组</p>
+                <p class="gf-empty-desc">尝试切换筛选标签或清空搜索关键词。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             Page 7: 运行日志 (#view-logs)
+             =============================================================== -->
+        <section id="view-logs" class="gf-view gf-p-logs" aria-label="运行日志">
+          <div class="gf-console">
+            <!-- 终端顶栏：级别筛选 / 搜索 / 自动滚动 / 复制清空刷新 -->
+            <div class="gf-console-bar">
+              <div class="gf-row gf-row--wrap" style="gap: 10px;">
+                <div id="logs-level-filter" class="gf-segmented" role="tablist" aria-label="日志级别筛选">
+                  <button type="button" class="gf-seg-btn is-active" data-log-level="all" role="tab" aria-selected="true">全部</button>
+                  <button type="button" class="gf-seg-btn" data-log-level="info" role="tab" aria-selected="false">INFO</button>
+                  <button type="button" class="gf-seg-btn" data-log-level="warn" role="tab" aria-selected="false">WARN</button>
+                  <button type="button" class="gf-seg-btn" data-log-level="error" role="tab" aria-selected="false">ERROR</button>
+                </div>
+
+                <div class="gf-search-box" style="min-width: 210px;">
+                  <svg class="gf-icon gf-icon--sm"><use href="#icon-search"></use></svg>
+                  <input
+                    type="search"
+                    id="logs-search"
+                    class="gf-input gf-input--sm"
+                    placeholder="过滤日志关键字..."
+                    aria-label="过滤日志"
+                  />
+                </div>
+
+                <span id="logs-count-tag" class="gf-tag gf-tag--neutral">0 行</span>
+              </div>
+
+              <div class="gf-row" style="gap: 8px;">
+                <label class="gf-console-auto">
+                  <input type="checkbox" id="logs-autoscroll" checked />
+                  <span>自动滚动</span>
+                </label>
+                <button type="button" id="btn-logs-copy" class="gf-btn gf-btn--ghost gf-btn--sm">
+                  <svg class="gf-icon gf-icon--sm"><use href="#icon-copy"></use></svg>
+                  <span>复制</span>
+                </button>
+                <button type="button" id="btn-logs-clear" class="gf-btn gf-btn--ghost gf-btn--sm">
+                  <svg class="gf-icon gf-icon--sm"><use href="#icon-trash"></use></svg>
+                  <span>清屏</span>
+                </button>
+                <button
+                  type="button"
+                  id="btn-logs-refresh"
+                  class="gf-btn gf-btn--ghost gf-btn--icon gf-btn--sm"
+                  aria-label="刷新日志"
+                  title="立即拉取最新日志"
+                >
+                  <svg class="gf-icon gf-icon--sm"><use href="#icon-refresh"></use></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 终端滚动正文 -->
+            <div id="logs-body" class="gf-console-body" role="log" aria-live="polite">
+              <div class="gf-log-line gf-log-line--info">
+                <span class="gf-log-no">1</span>
+                <span class="gf-log-text">正在连接本地服务日志流...</span>
+              </div>
+            </div>
+
+            <!-- 底部控制台指令发送区 -->
+            <form id="logs-cmd-form" class="gf-console-foot" autocomplete="off">
+              <span class="gf-console-prompt" aria-hidden="true">&gt;</span>
+              <input
+                type="text"
+                id="logs-cmd-input"
+                class="gf-console-input"
+                placeholder="输入服务端指令并按 Enter 发送（支持上下键历史记录），如 list / save-all / op 玩家名"
+                aria-label="服务端控制台指令输入"
+              />
+              <button type="submit" id="btn-logs-send" class="gf-btn gf-btn--primary gf-btn--sm">
+                <svg class="gf-icon gf-icon--sm"><use href="#icon-send"></use></svg>
+                <span>发送指令</span>
+              </button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       3. 全局 Toast 消息栈
+       ========================================================================= -->
+  <div id="toast-stack" class="gf-toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- 全站确认框已统一由 v7 动态创建 #v7-confirm-dialog（PCL MyMsgText 原版结构），不再保留旧 gf-dialog -->
+
+  <script type="module" src="/web/js/app/10-events-init.js"></script>
+  <script type="module" src="/web/js/v7/12-boot.js"></script>
+</body>
+</html>
+

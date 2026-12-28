@@ -1,0 +1,935 @@
+/* PSL 账号登录视觉层（纯视觉样式；弹窗开关动效由 .v7-dialog + 10-motion-kit 统一接管，不在本文件写弹窗整体动画） */
+
+/* ---------- 1) 侧栏底部 PCL 风当前账号卡（固定在 .v7-side-scroll 外侧吸底，不参与侧栏滚动） ---------- */
+.psl-side-acc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  width: calc(100% - 24px);
+  margin: 0 12px 4px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--gf-border-hairline, rgba(20, 29, 46, 0.1));
+  background: var(--gf-bg-surface-2, #f4f6fa);
+  color: var(--gf-text-1, #141a24);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+.psl-side-acc:hover { background: var(--gf-accent-soft, rgba(29, 86, 200, 0.085)); }
+.psl-side-acc:focus-visible { outline: 2px solid var(--gf-accent, #1d56c8); outline-offset: 1px; }
+
+.psl-acc-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  flex: 0 0 30px;
+  overflow: hidden;
+  background: var(--gf-accent-soft, rgba(29, 86, 200, 0.12));
+  color: var(--gf-accent, #1d56c8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  user-select: none;
+}
+.psl-acc-avatar img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  object-fit: cover;
+}
+.psl-acc-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.psl-acc-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--gf-text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 17px;
+}
+.psl-acc-sub {
+  font-size: 10.5px;
+  color: var(--gf-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 14px;
+}
+.psl-acc-caret { font-size: 14px; color: var(--gf-text-3); line-height: 1; flex: none; }
+
+@media (max-width: 960px) {
+  .psl-side-acc { width: 42px; padding: 6px 5px; margin: 0 auto 4px; justify-content: center; }
+  .psl-side-acc .psl-acc-text,
+  .psl-side-acc .psl-acc-caret { display: none; }
+}
+
+/* ==========================================================================
+   2) 登录窗口：1:1 复刻 PCL 原版启动页登录区与 MyMsgLogin 弹窗
+   参考来源（PCL 原版开源代码，PSL 以 HTML/CSS 独立实现）：
+   - Pages/PageLaunch/PageLaunchLeft.xaml：300px 宽左栏、居中 PanType 胶囊 RadioButton
+   - Controls/MyRadioButton.xaml(.vb)：CornerRadius=13.5、高 27px、Margin=12/8/12、120ms 颜色动画、
+     未选中透明底 ColorBrush3(#1370f3) 图标文字、选中 #1370f3 底白字、hover #e0eafd(ColorBrush7) 底
+   - Pages/PageLaunch/PageLoginMs.xaml(.vb)：40px 用户轮廓图标(ColorBrush2, Opacity 0.7) + 25px 间距 +
+     ComboAccounts(1*) + 10px + BtnLogin(宽60 高28) + 底部居中 » 购买正版 / » 前往官网；
+     下拉首项「添加新账号」，账号项带删除按钮(ComboBoxItemTemplateWithDelete)
+   - Pages/PageLaunch/PageLoginAuth.xaml / PageLoginNide.xaml / .vb：左标签 + 右 224px×28px 输入框、
+     行距 10px、下方「记住」复选框 + 右侧 MyTextButton（账号为空显示「注册账号」，非空显示「找回密码」）
+   - Pages/PageLaunch/MyMsgLogin.xaml(.vb)：标题「登录 Minecraft」、2px 深蓝分割线 ShapeLine、
+     说明文字、右下三枚 MyButton「重新打开网页 / 复制代码 / 取消」、外框 #FBFBFB 圆角 7px
+   - Controls/MyButton.xaml(.vb)：CornerRadius=3、BorderThickness=1、Background=#55ffffff(ColorBrushHalfWhite)，
+     LabText.Foreground 绑定 BorderBrush；Normal=#343d4a、Highlight=#0b5bcb(ColorBrush2)，
+     hover 统一 ColorBrush7(#e0eafd) 底 + ColorBrush3(#1370f3) 边/字，按下 scale(0.955)
+   - Application.xaml PasswordBox / MyTextBox：MinHeight=28、FontSize=13、CornerRadius=3、
+     默认 BorderBrush=ColorBrushBg0(#96c0f9)、Background=ColorBrushHalfWhite；
+     hover 边 ColorBrush4(#4890f5) 底 ColorBrush7(#e0eafd)；focus 边 ColorBrush3(#1370f3) 底 ColorBrush7、无发光圈
+   - Application.xaml 官方色板：#343d4a #0b5bcb #1370f3 #4890f5 #96c0f9 #d5e6fd #e0eafd #eaf2fe
+   ========================================================================== */
+
+.v7-dialog.psl-login-dialog {
+  --pcl-c1: #343d4a;
+  --pcl-c2: #0b5bcb;
+  --pcl-c3: #1370f3;
+  --pcl-c4: #4890f5;
+  --pcl-c5: #96c0f9;
+  --pcl-c6: #d5e6fd;
+  --pcl-c7: #e0eafd;
+  --pcl-c8: #eaf2fe;
+  --pcl-g2: #737373;
+  --pcl-g3: #8c8c8c;
+  --pcl-g4: #a6a6a6;
+  --pcl-half-bg: rgba(255, 255, 255, 0.72);
+  --pcl-half-btn: rgba(255, 255, 255, 0.58);
+  --pcl-menu-bg: #ffffff;
+
+  width: min(380px, 92vw);
+  max-width: 92vw;
+  max-height: 88vh;
+  padding: 0;
+  border-radius: 7px !important;
+  border: 1px solid rgba(11, 91, 203, 0.16) !important;
+  background: #fbfbfb !important;
+  color: var(--pcl-c1) !important;
+  box-shadow: 0 12px 34px rgba(11, 91, 203, 0.13), 0 2px 8px rgba(20, 29, 46, 0.08) !important;
+  overflow: visible !important;
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+.v7-dialog.psl-login-dialog::-webkit-scrollbar { display: none; }
+.psl-login-dialog *,
+.psl-login-dialog *::before,
+.psl-login-dialog *::after { box-sizing: border-box; }
+.psl-login-dialog [hidden] { display: none !important; }
+
+.psl-login-dialog .v7-dialog-inner.psl-pcl-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 20px 39px 22px; /* 378 - 78 = 精确 300px 内容宽（同 PCL PageLaunchLeft Width=300） */
+  margin: 0;
+  overflow: visible;
+  max-height: none;
+}
+
+@media (max-height: 540px) {
+  .psl-login-dialog .v7-dialog-inner.psl-pcl-shell {
+    max-height: calc(88vh - 2px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* 右上角极淡关闭小叉（不挤占顶部胶囊居中位置） */
+.psl-pcl-x {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  z-index: 5;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #8c8c8c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.psl-pcl-x svg { width: 13px; height: 13px; display: block; }
+.psl-pcl-x:hover { background: var(--pcl-c8); color: var(--pcl-c3); }
+
+/* ---------- PCL MyRadioButton (ColorType="Highlight") 胶囊单选 ---------- */
+.psl-pcl-fold { overflow: hidden; height: 0; }
+.psl-pcl-tf-inner { padding-bottom: 20px; }
+
+.psl-pcl-typebar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+}
+.psl-pcl-radio {
+  display: inline-flex;
+  align-items: center;
+  height: 27px;
+  min-height: 27px;
+  max-height: 27px;
+  padding: 0 12px;
+  margin: 0 4px;
+  border: 0;
+  border-radius: 13.5px;
+  background: transparent;
+  color: var(--pcl-c3);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 27px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none !important;
+  outline: none !important;
+  transform: none !important;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.psl-pcl-radio .psl-pcl-ric {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-right: 8px;
+  fill: currentColor;
+  display: block;
+}
+.psl-pcl-radio:hover { background: var(--pcl-c7); color: var(--pcl-c3); }
+.psl-pcl-radio:active:not(.is-on) { background: var(--pcl-c6); color: var(--pcl-c3); }
+.psl-pcl-radio.is-on,
+.psl-pcl-radio.is-on:hover,
+.psl-pcl-radio.is-on:active {
+  background: var(--pcl-c3);
+  color: #ffffff;
+}
+.psl-pcl-radio:focus-visible { box-shadow: 0 0 0 2px rgba(19, 112, 243, 0.25) !important; }
+
+/* ---------- 内容舞台与视图切换 ---------- */
+.psl-pcl-stage { position: relative; min-width: 0; margin: 0; overflow: visible !important; }
+.psl-pcl-view { min-width: 0; }
+
+/* ---------- PCL 输入框（MyTextBox / PasswordBox 原版配色） ---------- */
+.psl-pcl-input {
+  width: 100%;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 7px;
+  margin: 0;
+  border: 1px solid var(--pcl-c5);
+  border-radius: 3px;
+  background: var(--pcl-half-bg);
+  color: var(--pcl-c1);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 26px;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.psl-pcl-input::placeholder { color: var(--pcl-g4); opacity: 1; }
+.psl-pcl-input:hover { border-color: var(--pcl-c4); background: var(--pcl-c7); }
+.psl-pcl-input:focus,
+.psl-pcl-input:focus-visible {
+  border-color: var(--pcl-c3) !important;
+  background: var(--pcl-c7) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* ---------- PCL MyButton（Normal / Highlight） ---------- */
+.psl-pcl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 10px;
+  margin: 0;
+  border: 1px solid var(--pcl-c1);
+  border-radius: 3px;
+  background: var(--pcl-half-btn);
+  color: var(--pcl-c1);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: none !important;
+  outline: none !important;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    transform 80ms cubic-bezier(0.2, 0.85, 0.3, 1);
+}
+.psl-pcl-btn:hover:not(:disabled) {
+  background: var(--pcl-c7);
+  border-color: var(--pcl-c3);
+  color: var(--pcl-c3);
+}
+.psl-pcl-btn:active:not(:disabled) {
+  background: var(--pcl-c7);
+  border-color: var(--pcl-c3);
+  color: var(--pcl-c3);
+  transform: scale(0.955);
+  transition-duration: 60ms, 60ms, 60ms, 80ms;
+}
+.psl-pcl-btn:disabled {
+  border-color: var(--pcl-g4);
+  color: var(--pcl-g4);
+  background: rgba(255, 255, 255, 0.35);
+  cursor: default;
+  transform: none;
+}
+.psl-pcl-btn:focus-visible { box-shadow: 0 0 0 2px rgba(19, 112, 243, 0.22) !important; }
+
+.psl-pcl-btn--hl {
+  border-color: var(--pcl-c2);
+  color: var(--pcl-c2);
+  background: var(--pcl-half-btn);
+}
+.psl-pcl-btn--hl:hover:not(:disabled) {
+  border-color: var(--pcl-c3);
+  color: var(--pcl-c3);
+  background: var(--pcl-c7);
+}
+
+/* ---------- PCL 纯文字链接（MyTextButton） ---------- */
+.psl-pcl-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pcl-c2);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  box-shadow: none !important;
+  outline: none !important;
+  transform: none !important;
+  transition: color 120ms ease;
+}
+.psl-pcl-link:hover { color: var(--pcl-c3); }
+.psl-pcl-link:focus-visible { color: var(--pcl-c3); text-decoration: underline; }
+
+/* ---------- 微软正版面板（PageLoginMs.xaml 复刻） ---------- */
+.psl-pcl-ms-pad { padding-top: 10px; }
+.psl-pcl-ms-hero {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  line-height: 0;
+}
+.psl-pcl-ms-hero svg {
+  width: 40px;
+  height: 40px;
+  display: block;
+  fill: var(--pcl-c2);
+  opacity: 0.7;
+}
+
+.psl-pcl-ms-row {
+  display: flex;
+  align-items: center;
+  margin-top: 25px;
+}
+.psl-pcl-btn--mslogin {
+  flex: 0 0 60px;
+  width: 60px;
+  height: 28px;
+  padding: 0;
+  margin-left: 10px;
+}
+
+.psl-pcl-links-row {
+  margin-top: 28px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+}
+.psl-pcl-links-row .psl-pcl-link {
+  color: rgba(11, 91, 203, 0.68);
+  font-size: 13px;
+}
+.psl-pcl-links-row .psl-pcl-link:hover { color: var(--pcl-c3); }
+
+.psl-pcl-adv-row {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.psl-pcl-link--muted {
+  font-size: 12px;
+  color: var(--pcl-g3);
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+.psl-pcl-link--muted:hover { color: var(--pcl-c3); }
+.psl-pcl-adv-chev {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.psl-pcl-adv-chev svg { width: 12px; height: 12px; display: block; }
+.psl-pcl-link.is-open .psl-pcl-adv-chev { transform: rotate(180deg); }
+.psl-pcl-adv-inner { padding-top: 8px; }
+
+.psl-pcl-msg {
+  margin: 10px 0 0;
+  padding: 7px 10px;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.psl-pcl-msg--err {
+  background: rgba(214, 54, 54, 0.07);
+  border: 1px solid rgba(214, 54, 54, 0.22);
+  color: #b82424;
+}
+.psl-pcl-msg--ok {
+  background: var(--pcl-c8);
+  border: 1px solid var(--pcl-c6);
+  color: var(--pcl-c2);
+}
+
+/* ---------- 下拉框（PCL MyComboBox 风，支持行内删除与首项「添加新账号」） ---------- */
+.psl-pcl-select {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.psl-pcl-select--full { width: 100%; flex: none; }
+.psl-pcl-combo-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  margin: 0;
+  border: 1px solid var(--pcl-c5);
+  border-radius: 3px;
+  background: var(--pcl-half-bg);
+  color: var(--pcl-c1);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 26px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.psl-pcl-combo-btn:hover { border-color: var(--pcl-c4); background: var(--pcl-c7); }
+.psl-pcl-combo-btn[aria-expanded="true"] {
+  border-color: var(--pcl-c3);
+  background: var(--pcl-c7);
+}
+.psl-pcl-combo-btn:disabled { border-color: var(--pcl-g4); color: var(--pcl-g4); background: rgba(255,255,255,0.3); cursor: default; }
+.psl-pcl-combo-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.psl-pcl-combo-chev {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--pcl-c2);
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.psl-pcl-combo-chev svg { width: 13px; height: 13px; display: block; }
+.psl-pcl-combo-btn[aria-expanded="true"] .psl-pcl-combo-chev { transform: rotate(180deg); }
+
+.psl-pcl-combo-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  padding: 3px;
+  margin: 0;
+  border: 1px solid var(--pcl-c5);
+  border-radius: 3px;
+  background: var(--pcl-menu-bg);
+  box-shadow: 0 8px 22px rgba(11, 91, 203, 0.15), 0 1px 4px rgba(20, 29, 46, 0.06);
+  max-height: 214px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.psl-pcl-combo-menu::-webkit-scrollbar { display: none; }
+.psl-pcl-opt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 4px 2px 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--pcl-c1);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+.psl-pcl-opt:hover { background: var(--pcl-c8); color: var(--pcl-c2); }
+.psl-pcl-opt.is-sel { color: var(--pcl-c2); font-weight: 600; background: var(--pcl-c8); }
+.psl-pcl-opt-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.psl-pcl-opt-main:hover { background: transparent !important; color: inherit !important; }
+.psl-pcl-opt-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.psl-pcl-opt-tag {
+  flex: none;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--pcl-g3);
+}
+.psl-pcl-opt.is-sel .psl-pcl-opt-tag { color: var(--pcl-c3); }
+.psl-pcl-opt-del {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--pcl-g3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.psl-pcl-opt-del:hover { background: rgba(214, 54, 54, 0.1); color: #c62828; }
+.psl-pcl-opt-del.is-confirm {
+  width: auto;
+  padding: 0 5px;
+  background: rgba(214, 54, 54, 0.1);
+  color: #c62828;
+  font-size: 11px;
+}
+.psl-pcl-opt-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--pcl-c2);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.psl-pcl-opt-add:hover { background: var(--pcl-c8); color: var(--pcl-c3); }
+
+/* ---------- MyMsgLogin 设备码等待视图（按 PCL MyMsgLogin.xaml 精确参数） ---------- */
+.psl-pcl-msg-head { padding: 0 0 9px 7px; margin: 0; }
+.psl-pcl-msg-title {
+  margin: -1px 0 0;
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 30px;
+  color: var(--pcl-c2);
+}
+.psl-pcl-msg-line {
+  height: 2px;
+  margin: 0;
+  border-radius: 0;
+  background: var(--pcl-c2);
+}
+.psl-pcl-msg-body { padding: 13px 7px 0; }
+.psl-pcl-msg-p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 21px;
+  color: #5c5c5c;
+}
+.psl-pcl-code-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin: 10px 0 11px;
+  padding: 6px 10px;
+  border: 1px solid var(--pcl-c5);
+  border-radius: 3px;
+  background: var(--pcl-c8);
+  cursor: pointer;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.psl-pcl-code-chip:hover { background: var(--pcl-c7); border-color: var(--pcl-c3); }
+.psl-pcl-code-chip code {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--pcl-c2);
+}
+.psl-pcl-msg-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: #666666;
+}
+.psl-pcl-msg-sub-url {
+  display: inline;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  color: var(--pcl-c2);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.psl-pcl-pending-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 11px 0 14px;
+  font-size: 12px;
+  color: var(--pcl-c2);
+}
+.psl-pcl-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--pcl-c3);
+  animation: psl-pcl-dot-breathe 1.6s ease-in-out infinite;
+}
+@keyframes psl-pcl-dot-breathe {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) { .psl-pcl-dot { animation: none; } }
+.psl-pcl-msg-btns {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-right: 1px; /* 外层 body 7px + 此处 1px = 按钮右端距 ShapeLine 右端 8px（同 PCL PanBtn Margin-right=8） */
+}
+.psl-pcl-msg-btns .psl-pcl-btn { height: 28px; padding: 0 9px; }
+
+/* ---------- 第三方皮肤站面板（PageLoginAuth.xaml 原版两行输入 + 底部服务器轻入口） ---------- */
+.psl-ygg-form { display: block; margin: 0; }
+.psl-pcl-ygg-pad { padding-top: 10px; }
+.psl-pcl-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 224px;
+  align-items: center;
+  column-gap: 8px;
+}
+.psl-pcl-lab {
+  display: block;
+  font-size: 14px;
+  line-height: 28px;
+  color: var(--pcl-c1);
+  user-select: none;
+}
+.psl-pcl-srv-cell { min-width: 0; width: 224px; }
+.psl-pcl-gap10 { height: 10px; }
+.psl-pcl-gap12 { height: 12px; }
+
+.psl-pcl-sub-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+}
+.psl-pcl-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--pcl-c1);
+  cursor: pointer;
+  user-select: none;
+  line-height: 20px;
+}
+.psl-pcl-check input {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.psl-pcl-check-box {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 1.1px solid var(--pcl-c2);
+  border-radius: 3px;
+  background: var(--pcl-half-btn);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.psl-pcl-check-box svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity 100ms ease;
+}
+.psl-pcl-check:hover .psl-pcl-check-box { border-color: var(--pcl-c3); }
+.psl-pcl-check input:checked + .psl-pcl-check-box { background: var(--pcl-c3); border-color: var(--pcl-c3); }
+.psl-pcl-check input:checked + .psl-pcl-check-box svg { opacity: 1; }
+.psl-pcl-check input:focus-visible + .psl-pcl-check-box { box-shadow: 0 0 0 2px rgba(19, 112, 243, 0.22); }
+
+.psl-pcl-link--reg { font-size: 13px; color: var(--pcl-c3); }
+.psl-pcl-link--reg:hover { color: var(--pcl-c2); text-decoration: underline; }
+
+.psl-pcl-btn--block { width: 100%; height: 30px; }
+
+.psl-pcl-srv-bar {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 12px;
+  color: var(--pcl-g3);
+}
+.psl-pcl-srv-prefix { margin-right: 2px; }
+.psl-pcl-select--srvbar { position: relative; flex: none; width: auto; }
+.psl-pcl-srv-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 6px;
+  margin: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--pcl-c2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.psl-pcl-srv-trigger:hover,
+.psl-pcl-srv-trigger[aria-expanded="true"] { background: var(--pcl-c8); color: var(--pcl-c3); }
+.psl-pcl-srv-trigger .psl-pcl-combo-chev svg { width: 11px; height: 11px; }
+.psl-pcl-combo-menu--up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  right: auto;
+  width: 196px;
+  margin-left: -98px;
+}
+
+.psl-pcl-ygg-saved {
+  margin-top: 2px;
+  padding-top: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--pcl-g2);
+}
+.psl-pcl-saved-label { margin-right: 6px; color: var(--pcl-g3); }
+.psl-pcl-saved-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 1px 4px 1px 0;
+  vertical-align: baseline;
+}
+.psl-pcl-saved-name {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--pcl-c2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.psl-pcl-saved-name:hover { color: var(--pcl-c3); text-decoration: underline; }
+.psl-pcl-saved-item.is-cur .psl-pcl-saved-name { color: var(--pcl-c3); font-weight: 600; text-decoration: none; cursor: default; }
+.psl-pcl-saved-del {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--pcl-g4);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.psl-pcl-saved-del:hover { color: #c62828; background: rgba(214, 54, 54, 0.09); }
+.psl-pcl-saved-del.is-confirm { width: auto; padding: 0 4px; color: #c62828; font-size: 11px; background: rgba(214, 54, 54, 0.09); }
+
+/* ---------- 黑夜模式（保持 PCL 半透通透蓝白语言，不糊死黑大灰块） ---------- */
+html[data-theme="dark"] .v7-dialog.psl-login-dialog {
+  --pcl-c1: #e6edf7;
+  --pcl-c2: #8ec2ff;
+  --pcl-c3: #1370f3;
+  --pcl-c4: #4890f5;
+  --pcl-c5: rgba(150, 192, 249, 0.42);
+  --pcl-c6: rgba(19, 112, 243, 0.36);
+  --pcl-c7: rgba(19, 112, 243, 0.22);
+  --pcl-c8: rgba(19, 112, 243, 0.14);
+  --pcl-g2: #b4c2d6;
+  --pcl-g3: #8b9bb3;
+  --pcl-g4: #74839b;
+  --pcl-half-bg: rgba(255, 255, 255, 0.055);
+  --pcl-half-btn: rgba(255, 255, 255, 0.05);
+  --pcl-menu-bg: #232d3f;
+  border-color: rgba(120, 170, 255, 0.26) !important;
+  background: #1b2331 !important;
+  color: #e6edf7 !important;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.48) !important;
+}
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-x { color: #94a3ba; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-x:hover { background: rgba(19, 112, 243, 0.2); color: #8ec2ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-radio { color: #7db4ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-radio:hover { background: rgba(19, 112, 243, 0.2); color: #a9ceff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-radio.is-on,
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-radio.is-on:hover {
+  background: #1370f3;
+  color: #ffffff;
+}
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-ms-hero svg { fill: #7db4ff; opacity: 0.78; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-btn {
+  border-color: rgba(214, 230, 253, 0.42);
+  color: #d6e6fd;
+  background: rgba(255, 255, 255, 0.05);
+}
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-btn:hover:not(:disabled),
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-btn--hl:hover:not(:disabled) {
+  border-color: #5c9df8;
+  color: #b8d6ff;
+  background: rgba(19, 112, 243, 0.24);
+}
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-btn--hl {
+  border-color: #3d86f5;
+  color: #8ec2ff;
+  background: rgba(19, 112, 243, 0.1);
+}
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-btn:disabled {
+  border-color: rgba(148, 163, 184, 0.3);
+  color: #74839b;
+  background: transparent;
+}
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-links-row .psl-pcl-link { color: #7db4ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-links-row .psl-pcl-link:hover { color: #b8d6ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-link--muted { color: #8b9bb3; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-link--muted:hover { color: #8ec2ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-link--reg { color: #7db4ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-link--reg:hover { color: #b8d6ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-combo-chev { color: #8ec2ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-combo-menu { border-color: rgba(150, 192, 249, 0.32); }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-opt { color: #dce6f5; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-opt:hover { background: rgba(19, 112, 243, 0.2); color: #b8d6ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-opt.is-sel { background: rgba(19, 112, 243, 0.2); color: #8ec2ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-opt-add { color: #8ec2ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-opt-add:hover { background: rgba(19, 112, 243, 0.2); }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-opt-del { color: #8b9bb3; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-opt-del:hover { color: #ff9e9e; background: rgba(255, 112, 112, 0.12); }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-msg-title { color: #8ec2ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-msg-line { background: #3d86f5; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-msg-p { color: #e1e8f2; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-msg-sub { color: #b4c2d6; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-code-chip { background: rgba(19, 112, 243, 0.14); border-color: rgba(150, 192, 249, 0.35); }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-code-chip code { color: #9ec7ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-pending-status { color: #8ec2ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-ygg-saved { color: #b4c2d6; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-saved-name { color: #8ec2ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-saved-item.is-cur .psl-pcl-saved-name { color: #5ea5ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-srv-trigger { color: #8ec2ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-srv-trigger:hover { background: rgba(19, 112, 243, 0.2); color: #b8d6ff; }
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-msg--err {
+  background: rgba(255, 112, 112, 0.1);
+  border-color: rgba(255, 112, 112, 0.28);
+  color: #ffaaaa;
+}
+html[data-theme="dark"] .psl-login-dialog .psl-pcl-msg--ok {
+  background: rgba(19, 112, 243, 0.14);
+  border-color: rgba(150, 192, 249, 0.3);
+  color: #9ec7ff;
+}
+
+/* PCL 原版 »  购买正版 / »  前往官网 保留 » 后的双空格视觉间距 */
+.psl-login-dialog .psl-pcl-links-row .psl-pcl-link { white-space: pre; }

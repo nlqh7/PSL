@@ -1,0 +1,841 @@
+/* ==========================================================================
+ * 12-pcl-controls.css — PCL 原版基础控件与通用弹窗规范层（独立 UI 层）
+ * 参考 PCL 原版 MyButton.xaml / MyCheckBox.xaml / MyMsgText.xaml / MyMsgInput.xaml /
+ * MyMsgSelect.xaml / Application.xaml（ComboBox）公开色板、圆角、尺寸与交互参数。
+ * 边界：仅覆盖非登录 .v7-dialog、裸复选框(.pcl-chk)、非启动页控件圆角与指定实心蓝按钮；
+ *       不碰已验收的 .psl-login-dialog、.gf-switch 开关、顶栏透明图标按钮与首屏启动页。
+ * ========================================================================== */
+
+:root {
+  --pclk-c1: #343d4a;
+  --pclk-c2: #0b5bcb;
+  --pclk-c3: #1370f3;
+  --pclk-c4: #4890f5;
+  --pclk-c5: #96c0f9;
+  --pclk-c6: #d5e6fd;
+  --pclk-c7: #e0eafd;
+  --pclk-c8: #eaf2fe;
+  --pclk-sub: #5c5c5c;
+  --pclk-g4: #a6a6a6;
+  --pclk-red-light: #ff4c4c;
+  --pclk-red-dark: #ce2111;
+  --pclk-red-bg: rgba(251, 221, 221, 0.78);
+  --pclk-card: #fbfbfb;
+  --pclk-btn-bg: rgba(255, 255, 255, 0.58);
+  --pclk-input-bg: rgba(255, 255, 255, 0.82);
+  --pclk-title: #0b5bcb;
+}
+
+html[data-theme="dark"] {
+  --pclk-c1: #dde7f5;
+  --pclk-c2: #7db4ff;
+  --pclk-c3: #5c9dff;
+  --pclk-c4: #6aa8ff;
+  --pclk-c5: #3c4e6b;
+  --pclk-c6: #223554;
+  --pclk-c7: rgba(72, 144, 245, 0.16);
+  --pclk-c8: rgba(72, 144, 245, 0.11);
+  --pclk-sub: #d0dceb;
+  --pclk-g4: #6e7d94;
+  --pclk-red-light: #ff6b6b;
+  --pclk-red-dark: #ff7878;
+  --pclk-red-bg: rgba(255, 107, 107, 0.14);
+  --pclk-card: #1b2331;
+  --pclk-btn-bg: rgba(137, 192, 255, 0.07);
+  --pclk-input-bg: rgba(14, 21, 33, 0.62);
+  --pclk-title: #8ec2ff;
+}
+
+/* ============================ 1) 通用弹窗外壳（非登录 .v7-dialog） ============================ */
+dialog.v7-dialog:not(.psl-login-dialog) {
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-radius: 7px !important;
+  background: var(--pclk-card) !important;
+  color: var(--pclk-c1) !important;
+  box-shadow: 0 4px 20px rgba(11, 91, 203, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  width: min(660px, 92vw);
+}
+dialog.v7-dialog--sm:not(.psl-login-dialog) {
+  width: min(460px, 92vw);
+}
+html[data-theme="dark"] dialog.v7-dialog:not(.psl-login-dialog) {
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* 头部：通栏 2px 标题色分割线（PCL ShapeLine），标题左缩进 7px（LabTitle Margin=7,-1,70,9） */
+dialog.v7-dialog:not(.psl-login-dialog) > .v7-dialog-inner > .v7-dialog-head,
+dialog.v7-dialog:not(.psl-login-dialog) > form > .v7-dialog-head,
+dialog.v7-dialog:not(.psl-login-dialog) .v7-dialog-inner > .v7-dialog-head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 0 22px !important;
+  padding: 18px 34px 9px 7px !important;
+  border-bottom: 2px solid var(--pclk-title) !important;
+  background: transparent !important;
+  gap: 4px;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-dialog-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 22px !important;
+  line-height: 1.32 !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  color: var(--pclk-title) !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-dialog-sub {
+  flex: 0 0 100%;
+  margin: 4px 0 0 !important;
+  padding: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.55 !important;
+  color: var(--pclk-sub) !important;
+}
+/* 右上角 ×：不挤标题、不挡分割线，纯透明无边框图标 */
+dialog.v7-dialog:not(.psl-login-dialog) .v7-dialog-x {
+  position: absolute !important;
+  top: 15px !important;
+  right: -4px !important;
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 3px !important;
+  background: transparent !important;
+  color: var(--pclk-c3) !important;
+  opacity: 0.65;
+  font-size: 18px !important;
+  font-weight: 400 !important;
+  line-height: 24px !important;
+  box-shadow: none !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-dialog-x:hover {
+  background: var(--pclk-c8) !important;
+  color: var(--pclk-c3) !important;
+  opacity: 1;
+}
+
+/* 正文：紧贴分割线下 13px（PCL RowDefinition Height=13） */
+dialog.v7-dialog:not(.psl-login-dialog) .v7-dialog-body {
+  margin: 0 22px !important;
+  padding: 13px 0 2px !important;
+  gap: 12px !important;
+  background: transparent !important;
+  border: 0 !important;
+  overflow-y: auto;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-dialog-msg {
+  margin: 0 !important;
+  padding: 0 7px !important;
+  font-size: 15px !important;
+  font-weight: 400 !important;
+  line-height: 1.65 !important;
+  color: #5c5c5c !important;
+  white-space: pre-wrap;
+}
+html[data-theme="dark"] dialog.v7-dialog:not(.psl-login-dialog) .v7-dialog-msg {
+  color: #d5deeb !important;
+}
+
+/* 底部按钮栏：去灰色底和顶部分割线；按钮右端距分割线右端精确 8px（PanBtn Margin 右=8） */
+dialog.v7-dialog:not(.psl-login-dialog) .v7-dialog-actions {
+  margin: 0 22px !important;
+  padding: 14px 8px 20px !important;
+  background: transparent !important;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  align-items: center;
+  gap: 12px !important;
+  flex-wrap: wrap;
+}
+.v7-dialog-sub:empty,
+.v7-dialog-sub[hidden] {
+  display: none !important;
+}
+
+/* 弹窗内所有按钮统一 PCL MyButton 质感（Normal / Highlight / Red，消灭实心红实心蓝） */
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 11px !important;
+  border-radius: 3px !important;
+  border: 1px solid var(--pclk-c1) !important;
+  background: var(--pclk-btn-bg) !important;
+  color: var(--pclk-c1) !important;
+  font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 26px !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  letter-spacing: 0 !important;
+  transition: background-color 100ms ease, border-color 100ms ease, color 100ms ease, transform 90ms ease-out !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn--primary,
+dialog.v7-dialog:not(.psl-login-dialog) .psl-btn--hl {
+  border-color: var(--pclk-c2) !important;
+  color: var(--pclk-c2) !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn--danger,
+dialog.v7-dialog:not(.psl-login-dialog) .psl-btn--red {
+  border-color: #ce2111 !important;
+  color: #ce2111 !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn:hover:not(:disabled) {
+  background: var(--pclk-c7) !important;
+  border-color: var(--pclk-c3) !important;
+  color: var(--pclk-c3) !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn--danger:hover:not(:disabled),
+dialog.v7-dialog:not(.psl-login-dialog) .psl-btn--red:hover:not(:disabled) {
+  background: var(--pclk-red-bg) !important;
+  border-color: var(--pclk-red-light) !important;
+  color: var(--pclk-red-light) !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn:active:not(:disabled) {
+  transform: scale(0.955) !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn:focus,
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn:focus-visible,
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn:focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn:focus-visible {
+  border-color: var(--pclk-c3) !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn:disabled,
+dialog.v7-dialog:not(.psl-login-dialog) .gf-btn:disabled:hover {
+  background: var(--pclk-btn-bg) !important;
+  border-color: var(--pclk-g4) !important;
+  color: var(--pclk-g4) !important;
+  opacity: 1 !important;
+  cursor: default !important;
+}
+
+/* 唯一确认弹窗 #v7-confirm-dialog 专用 PCL MyMsgText 结构 */
+dialog#v7-confirm-dialog {
+  width: min(470px, 92vw) !important;
+}
+dialog#v7-confirm-dialog .v7-dialog-title {
+  font-size: 23px !important;
+}
+dialog#v7-confirm-dialog .v7-dialog-inner {
+  display: block !important;
+  max-height: none !important;
+}
+dialog#v7-confirm-dialog .v7-dialog-head {
+  display: block !important;
+}
+dialog#v7-confirm-dialog.is-warn .v7-dialog-title {
+  color: var(--pclk-red-light) !important;
+}
+dialog#v7-confirm-dialog.is-warn .v7-dialog-head {
+  border-bottom-color: var(--pclk-red-light) !important;
+}
+dialog#v7-confirm-dialog .v7-dialog-actions.psl-cmsg-actions {
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+}
+dialog#v7-confirm-dialog #v7-confirm-third[hidden] {
+  display: none !important;
+}
+
+/* 弹窗内表单控件：3px 圆角、#96c0f9 边、28–32px 高、focus 无发光圈 */
+dialog.v7-dialog:not(.psl-login-dialog) .v7-field label {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--pclk-c1) !important;
+  line-height: 1.4 !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-field small {
+  display: none !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-field input,
+dialog.v7-dialog:not(.psl-login-dialog) .v7-field select,
+dialog.v7-dialog:not(.psl-login-dialog) input[type="text"],
+dialog.v7-dialog:not(.psl-login-dialog) input[type="number"] {
+  height: 30px !important;
+  min-height: 30px !important;
+  border-radius: 3px !important;
+  border: 1px solid var(--pclk-c5) !important;
+  background: var(--pclk-input-bg) !important;
+  color: var(--pclk-c1) !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) input:hover:not(:focus) {
+  border-color: var(--pclk-c4) !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) input:focus {
+  border-color: var(--pclk-c3) !important;
+  background: var(--pclk-c7) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-form-sec {
+  margin-top: 6px !important;
+  padding: 6px 0 0 !important;
+  border-top: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  color: var(--pclk-title) !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-form-grid {
+  gap: 10px 14px !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-note {
+  border-radius: 3px !important;
+  background: rgba(234, 242, 254, 0.55) !important;
+  border: 1px solid #d5e6fd !important;
+  color: var(--pclk-c1) !important;
+  font-size: 12.5px !important;
+  line-height: 1.6 !important;
+}
+html[data-theme="dark"] dialog.v7-dialog:not(.psl-login-dialog) .v7-note {
+  background: rgba(19, 112, 243, 0.10) !important;
+  border-color: rgba(96, 165, 250, 0.25) !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-warn-strip {
+  border-radius: 3px !important;
+  font-size: 13px !important;
+}
+
+/* 实例设置弹窗：消除底部字段被 footer 裁切的问题 */
+dialog#v7-inst-dialog {
+  width: min(660px, 92vw) !important;
+  max-height: 86vh !important;
+  overflow: hidden !important;
+}
+dialog#v7-inst-dialog .v7-dialog-inner,
+dialog#v7-inst-dialog form.v7-dialog-inner {
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: 86vh !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+dialog#v7-inst-dialog .v7-dialog-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  padding-bottom: 10px !important;
+}
+dialog#v7-inst-dialog .v7-dialog-actions {
+  flex: none !important;
+}
+
+/* 模组详情弹窗：信息行对齐、去多余灰内卡 */
+dialog.psl-mod-detail {
+  width: min(540px, 92vw) !important;
+}
+dialog.psl-mod-detail .v7-kv {
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+dialog.psl-mod-detail .v7-kv-row {
+  display: grid !important;
+  grid-template-columns: 110px minmax(0, 1fr) !important;
+  align-items: baseline !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+dialog.psl-mod-detail .v7-kv-row dt {
+  font-size: 13px !important;
+  color: var(--pclk-sub) !important;
+  font-weight: 400 !important;
+}
+dialog.psl-mod-detail .v7-kv-row dd {
+  margin: 0 !important;
+  font-size: 13px !important;
+  color: var(--pclk-c1) !important;
+  font-weight: 500 !important;
+  text-align: right !important;
+  word-break: break-all !important;
+}
+.psl-mod-desc-box {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 3px;
+  background: rgba(234, 242, 254, 0.55);
+  border: 1px solid #d5e6fd;
+}
+.psl-mod-desc-box b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pclk-c1);
+  margin-bottom: 4px;
+}
+.psl-mod-desc-box p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #5c5c5c;
+}
+html[data-theme="dark"] .psl-mod-desc-box {
+  background: rgba(19, 112, 243, 0.10);
+  border-color: rgba(96, 165, 250, 0.25);
+}
+html[data-theme="dark"] .psl-mod-desc-box p {
+  color: #d5deeb;
+}
+.psl-dlg-footnote {
+  margin: 2px 0 12px !important;
+  font-size: 12.5px !important;
+  color: var(--pclk-sub) !important;
+  padding: 0 7px;
+}
+
+/* 导入向导弹窗：拖放框与路径行圆角对齐 PCL 3/7px 阶梯 */
+dialog.v7-dialog:not(.psl-login-dialog) .v7-dropzone {
+  border-radius: 7px !important;
+  border: 1.5px dashed #96c0f9 !important;
+  background: rgba(234, 242, 254, 0.5) !important;
+  padding: 18px 20px !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-dropzone:hover,
+dialog.v7-dialog:not(.psl-login-dialog) .v7-dropzone.is-over {
+  border-color: var(--pclk-c3) !important;
+  background: var(--pclk-c8) !important;
+}
+html[data-theme="dark"] dialog.v7-dialog:not(.psl-login-dialog) .v7-dropzone {
+  background: rgba(19, 112, 243, 0.08) !important;
+  border-color: #3c5a86 !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-wiz-pathrow label {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--pclk-c1) !important;
+}
+dialog.v7-dialog:not(.psl-login-dialog) .v7-wiz-pathbar input {
+  border-radius: 3px !important;
+  height: 30px !important;
+}
+
+/* 规则导入弹窗：去嵌套灰卡感，统一小分区块圆角 */
+.v7-rules-dialog .v7-rul-target {
+  font-size: 13px;
+  color: var(--pclk-sub);
+  padding: 0 7px;
+}
+.v7-rules-dialog .v7-rul-target b {
+  color: var(--pclk-c1);
+  font-weight: 600;
+  margin-right: 6px;
+}
+.v7-rules-dialog .v7-rul-sec {
+  border-radius: 7px !important;
+  border-color: #d5e6fd !important;
+  padding: 10px 12px !important;
+}
+html[data-theme="dark"] .v7-rules-dialog .v7-rul-sec {
+  border-color: rgba(96, 165, 250, 0.22) !important;
+  background: rgba(19, 112, 243, 0.05) !important;
+}
+.v7-rules-dialog .v7-rul-status {
+  margin: 0;
+  min-height: 18px;
+  font-size: 12.5px;
+  color: var(--pclk-sub);
+  padding: 0 7px;
+}
+
+/* ============================ 2) PCL MyCheckBox 蓝勾复选框（仅 JS 标记的 .pcl-chk 裸框） ============================ */
+.pcl-chk {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  margin: 0 !important;
+  border-radius: 3px !important;
+  border: 1.2px solid #343d4a !important;
+  background: rgba(255, 255, 255, 0.65) !important;
+  display: inline-block !important;
+  vertical-align: middle !important;
+  cursor: pointer !important;
+  position: relative !important;
+  box-shadow: none !important;
+  outline: none !important;
+  accent-color: auto !important;
+  transition: border-color 120ms ease, background-color 120ms ease, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+.pcl-chk::after {
+  content: '' !important;
+  position: absolute !important;
+  left: 4px !important;
+  top: 2px !important;
+  width: 6px !important;
+  height: 9px !important;
+  border: 0 solid #0b5bcb !important;
+  border-left: 2px solid transparent !important;
+  border-bottom: 2px solid transparent !important;
+  transform: rotate(-45deg) scale(0) !important;
+  transform-origin: 50% 55% !important;
+  transition: transform 180ms cubic-bezier(0.2, 1.35, 0.4, 1) !important;
+  pointer-events: none !important;
+}
+.pcl-chk:checked {
+  border-color: #0b5bcb !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+}
+.pcl-chk:checked::after {
+  border-left-color: #0b5bcb !important;
+  border-bottom-color: #0b5bcb !important;
+  transform: rotate(-45deg) scale(1) !important;
+}
+.pcl-chk:hover:not(:disabled) {
+  border-color: #1370f3 !important;
+}
+.pcl-chk:checked:hover:not(:disabled) {
+  border-color: #1370f3 !important;
+}
+.pcl-chk:active:not(:disabled) {
+  transform: scale(0.9) !important;
+}
+.pcl-chk:focus,
+.pcl-chk:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.pcl-chk:disabled {
+  border-color: #a6a6a6 !important;
+  cursor: default !important;
+}
+.pcl-chk:disabled:checked {
+  border-color: #a6a6a6 !important;
+}
+.pcl-chk:disabled:checked::after {
+  border-left-color: #a6a6a6 !important;
+  border-bottom-color: #a6a6a6 !important;
+}
+.pcl-chk:disabled + b,
+.pcl-chk:disabled ~ span {
+  color: #8c8c8c !important;
+}
+html[data-theme="dark"] .pcl-chk {
+  border-color: #8fa2bd !important;
+  background: rgba(20, 29, 44, 0.65) !important;
+}
+html[data-theme="dark"] .pcl-chk:checked {
+  border-color: #7db4ff !important;
+  background: rgba(19, 112, 243, 0.12) !important;
+}
+html[data-theme="dark"] .pcl-chk:checked::after {
+  border-left-color: #7db4ff !important;
+  border-bottom-color: #7db4ff !important;
+}
+html[data-theme="dark"] .pcl-chk:hover:not(:disabled) {
+  border-color: #5c9dff !important;
+}
+
+/* ============================ 3) 下拉框与自定义下拉菜单圆角统一 3px ============================ */
+.gf-cselect-btn {
+  border-radius: 3px !important;
+  border-color: #96c0f9 !important;
+  background-color: rgba(255, 255, 255, 0.86) !important;
+  color: #343d4a !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.gf-cselect-btn:hover:not(:disabled) {
+  border-color: #4890f5 !important;
+}
+.gf-cselect-btn:focus-visible,
+.gf-cselect-btn.is-open {
+  border-color: #1370f3 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.gf-cselect-menu {
+  border-radius: 3px !important;
+  border: 1px solid #96c0f9 !important;
+  box-shadow: 0 6px 20px rgba(11, 91, 203, 0.14) !important;
+  background: #ffffff !important;
+  padding: 4px !important;
+}
+.gf-cselect-item {
+  border-radius: 3px !important;
+  font-size: 13px !important;
+  color: #343d4a !important;
+}
+.gf-cselect-item:hover,
+.gf-cselect-item:focus-visible {
+  background: #eaf2fe !important;
+  color: #1370f3 !important;
+  outline: none !important;
+}
+.gf-cselect-item.is-selected {
+  background: #e0eafd !important;
+  color: #0b5bcb !important;
+  font-weight: 600 !important;
+}
+html[data-theme="dark"] .gf-cselect-btn {
+  background-color: rgba(20, 30, 46, 0.85) !important;
+  border-color: #3c4e6b !important;
+  color: #dde7f5 !important;
+}
+html[data-theme="dark"] .gf-cselect-arrow {
+  color: #9fb2cc !important;
+}
+html[data-theme="dark"] .gf-cselect-menu {
+  background: #1e293b !important;
+  border-color: #3c4e6b !important;
+}
+html[data-theme="dark"] .gf-cselect-item {
+  color: #dde7f5 !important;
+}
+html[data-theme="dark"] .gf-cselect-item:hover,
+html[data-theme="dark"] .gf-cselect-item:focus-visible {
+  background: rgba(72, 144, 245, 0.18) !important;
+  color: #8ec2ff !important;
+}
+html[data-theme="dark"] .gf-cselect-item.is-selected {
+  background: rgba(19, 112, 243, 0.24) !important;
+  color: #9fc8ff !important;
+}
+
+/* 非启动页原生 select 兜底（未升级为 gf-cselect 的） */
+body:not([data-v7-view="overview"]) select.gf-select:not(.gf-cselect-native) {
+  border-radius: 3px !important;
+  border-color: #96c0f9 !important;
+  color: #343d4a !important;
+}
+
+/* ============================ 4) 非首页控件圆角统一 3px（覆盖 09 里的 8px 冲突） ============================ */
+body:not([data-v7-view="overview"]) .gf-btn:not(.gf-topbar-actions .gf-btn),
+body:not([data-v7-view="overview"]) .gf-input,
+body:not([data-v7-view="overview"]) .gf-select,
+body:not([data-v7-view="overview"]) .gf-cselect-btn {
+  border-radius: 3px !important;
+}
+#view-tools .v7-modsearch-bar .gf-cselect-btn,
+#view-tools .gf-cselect-btn {
+  border-radius: 3px !important;
+}
+#view-tools .v7-port-check-row .gf-btn,
+#view-tools .v7-modsearch-bar [data-tool-act="mod-search"],
+#view-tools .v7-modsearch-bar .gf-btn--primary {
+  border-radius: 3px !important;
+}
+
+/* 消灭突兀的实心蓝按钮：统一 PCL Highlight（半透白底 + 蓝边蓝字，hover 浅蓝底） */
+#view-tools .v7-modsearch-bar [data-tool-act="mod-search"],
+#view-tools .v7-port-check-row .gf-btn--primary {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border: 1px solid #0b5bcb !important;
+  color: #0b5bcb !important;
+}
+#view-tools .v7-modsearch-bar [data-tool-act="mod-search"]:hover:not(:disabled),
+#view-tools .v7-port-check-row .gf-btn--primary:hover:not(:disabled) {
+  background: #e0eafd !important;
+  border-color: #1370f3 !important;
+  color: #1370f3 !important;
+}
+
+#v7-tunnel-card .vtn-btn-primary {
+  height: 36px !important;
+  border-radius: 3px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid #0b5bcb !important;
+  color: #0b5bcb !important;
+}
+#v7-tunnel-card .vtn-btn-primary:hover:not(:disabled) {
+  background: #e0eafd !important;
+  border-color: #1370f3 !important;
+  color: #1370f3 !important;
+}
+#v7-tunnel-card .vtn-btn-primary:active:not(:disabled) {
+  background: #d5e6fd !important;
+  border-color: #1370f3 !important;
+}
+#v7-tunnel-card .vtn-btn-sub {
+  height: 36px !important;
+  border-radius: 3px !important;
+  border-color: #96c0f9 !important;
+}
+
+#view-invite .vln-btn-primary,
+.vfr-btn-primary {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid #0b5bcb !important;
+  color: #0b5bcb !important;
+  border-radius: 3px !important;
+}
+#view-invite .vln-btn-primary:hover:not(:disabled),
+.vfr-btn-primary:hover:not(:disabled) {
+  background: #e0eafd !important;
+  border-color: #1370f3 !important;
+  color: #1370f3 !important;
+}
+#view-invite .vln-btn-sub {
+  border-radius: 3px !important;
+}
+
+html[data-theme="dark"] #view-tools .v7-modsearch-bar [data-tool-act="mod-search"],
+html[data-theme="dark"] #view-tools .v7-port-check-row .gf-btn--primary,
+html[data-theme="dark"] #v7-tunnel-card .vtn-btn-primary,
+html[data-theme="dark"] #view-invite .vln-btn-primary,
+html[data-theme="dark"] .vfr-btn-primary {
+  background: rgba(19, 112, 243, 0.10) !important;
+  border-color: #5c9dff !important;
+  color: #9fc8ff !important;
+}
+html[data-theme="dark"] #view-tools .v7-modsearch-bar [data-tool-act="mod-search"]:hover:not(:disabled),
+html[data-theme="dark"] #view-tools .v7-port-check-row .gf-btn--primary:hover:not(:disabled),
+html[data-theme="dark"] #v7-tunnel-card .vtn-btn-primary:hover:not(:disabled),
+html[data-theme="dark"] #view-invite .vln-btn-primary:hover:not(:disabled),
+html[data-theme="dark"] .vfr-btn-primary:hover:not(:disabled) {
+  background: rgba(19, 112, 243, 0.22) !important;
+  border-color: #7db4ff !important;
+  color: #c4ddff !important;
+}
+
+/* ============================ 5) 工具箱页去小字与统一行内控件 ============================ */
+#view-tools .v7-hero--deck {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(15, 23, 42, 0.07) !important;
+  padding: 14px 18px !important;
+}
+html[data-theme="dark"] #view-tools .v7-hero--deck {
+  background: rgba(27, 35, 49, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+#view-tools .v7-tool-plain-head {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1c2634;
+}
+html[data-theme="dark"] #view-tools .v7-tool-plain-head {
+  color: #e8f0fc;
+}
+#view-tools .v7-deckbox-head {
+  font-size: 12.5px !important;
+  color: #4b586b !important;
+  margin-bottom: 8px !important;
+}
+html[data-theme="dark"] #view-tools .v7-deckbox-head {
+  color: #b8c6da !important;
+}
+#view-tools .v7-switch-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 4px 0 !important;
+  margin-top: 12px !important;
+  cursor: pointer !important;
+}
+#view-tools .v7-switch-row span {
+  display: block !important;
+}
+#view-tools .v7-switch-row b {
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: #1c2634 !important;
+}
+html[data-theme="dark"] #view-tools .v7-switch-row b {
+  color: #e6eefb !important;
+}
+#view-tools .v7-port-check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px !important;
+}
+#view-tools .v7-port-check-row .gf-input {
+  height: 36px !important;
+  border-color: #96c0f9 !important;
+}
+#view-tools .v7-modsearch-bar .gf-input {
+  border-color: #96c0f9 !important;
+}
+#view-tools .v7-modsearch-bar .gf-input:focus,
+#view-tools .v7-port-check-row .gf-input:focus {
+  border-color: #1370f3 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+#view-tools .v7-quicklink {
+  border-radius: 3px !important;
+  border: 1px solid #d5e6fd !important;
+  background: rgba(234, 242, 254, 0.55) !important;
+  color: #0b5bcb !important;
+}
+#view-tools .v7-quicklink:hover {
+  background: #e0eafd !important;
+  border-color: #4890f5 !important;
+}
+html[data-theme="dark"] #view-tools .v7-quicklink {
+  background: rgba(19, 112, 243, 0.10) !important;
+  border-color: rgba(96, 165, 250, 0.25) !important;
+  color: #a8ceff !important;
+}
+
+/* ============================ 6) 黑夜模式可读性兜底（修规则/工具箱暗字近乎隐形） ============================ */
+html[data-theme="dark"] #view-config .gf-hint,
+html[data-theme="dark"] #view-config .gf-card-sub,
+html[data-theme="dark"] #view-config p,
+html[data-theme="dark"] #view-config small {
+  color: #bccbe0 !important;
+}
+html[data-theme="dark"] #view-config .gf-label {
+  color: #eaf1fc !important;
+}
+html[data-theme="dark"] #view-config .gf-toolbar,
+html[data-theme="dark"] #view-config .v7-config-top,
+html[data-theme="dark"] #view-config > div > div:first-child {
+  color: #d8e4f5 !important;
+}
+html[data-theme="dark"] #view-tools .v7-card-desc,
+html[data-theme="dark"] #view-tools .v7-action-hint,
+html[data-theme="dark"] #view-tools .v7-hint,
+html[data-theme="dark"] #view-tools .v7-port-result,
+html[data-theme="dark"] #view-tools .v7-java-mini,
+html[data-theme="dark"] #view-tools .v7-quick-queries > span,
+html[data-theme="dark"] #view-tools .v7-tool-mem-box {
+  color: #b8c6da !important;
+}
+html[data-theme="dark"] #view-tools .v7-card-title {
+  color: #eef4ff !important;
+}
+html[data-theme="dark"] #view-tools .v7-quicklink span,
+html[data-theme="dark"] #view-tools .v7-quicklink {
+  color: #a8ceff !important;
+}
+/* 世界与备份 / 全部实例 次级说明与路径文字亮度 */
+html[data-theme="dark"] #view-backups .v7-dir-path,
+html[data-theme="dark"] #view-backups code,
+html[data-theme="dark"] #view-instances .v7-inst-sub,
+html[data-theme="dark"] #view-instances .v7-inst-meta,
+html[data-theme="dark"] #view-instances .v7-hint,
+html[data-theme="dark"] .v7-card-desc,
+html[data-theme="dark"] .v7-dialog-sub {
+  color: #b8c6da !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcl-chk,
+  .pcl-chk::after {
+    transition: none !important;
+  }
+}

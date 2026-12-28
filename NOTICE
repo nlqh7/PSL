@@ -1,0 +1,46 @@
+PSL · 个人服务器启动器 (Personal Server Launcher)
+Copyright 2026 PSL contributors (https://github.com/nlqh7/PSL)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+========================================================================
+Third-Party Attribution Notices
+========================================================================
+
+1. PCL / Plain Craft Launcher & PCL2-CE
+   - Original project: https://github.com/Hex-Dragon/PCL2 (Hex-Dragon / 龙腾猫跃)
+   - Community fork:   https://github.com/PCL-Community/PCL2-CE
+   - Parts of design ideas referenced from Apache-2.0 licensed files in PCL2-CE:
+       Copyright (c) PCL Community contributors (Licensed under Apache-2.0)
+   - PSL does NOT copy or translate source code under PCL's custom (non-Apache)
+     license, does NOT bundle PCL private binary jars, and does NOT connect to
+     PCL download servers. Detailed boundary notes are in THIRD_PARTY_NOTICES.md.
+
+2. frp (bundled in release packages / fetched on demand from upstream)
+   - Project: https://github.com/fatedier/frp
+   - Copyright (c) fatedier and contributors, Apache License 2.0.
+
+3. Microsoft Edge WebView2 SDK (used by the Windows desktop shell)
+   - Copyright (c) Microsoft Corporation. Distributed under the Microsoft
+     Software License Terms for Microsoft Edge WebView2 SDK.
+
+4. Python & Pillow (bundled into portable runtime in release packages)
+   - Python: Copyright (c) Python Software Foundation (PSF License).
+   - Pillow: Copyright (c) Jeffrey A. Clark and contributors (distributed under
+     the Pillow license; full text is bundled in pillow-*.dist-info/LICENSE inside
+     the runtime/python directory of release packages).
+
+5. Minecraft / Mojang / Microsoft
+   - NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG
+     OR MICROSOFT. Minecraft assets, jars and Java runtimes are not included in
+     this repository or redistributed in release archives.
