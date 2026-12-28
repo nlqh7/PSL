@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-TMP = Path(tempfile.mkdtemp(prefix="psl_frpc_autofetch_"))
+TMP = Path(tempfile.mkdtemp(prefix="psl_frpc_autofetch_")).resolve()
 
 from server import tunnel  # noqa: E402
 

@@ -34,6 +34,12 @@ jobs:
           PYTHONIOENCODING: utf-8
           MCSC_NO_BROWSER: "1"
         run: |
+          # windows-latest 默认 PATH 指向 Java 17；MC 1.20.5+ 测试链路要求 Java 21，优先启用镜像自带 Java 21
+          if ($env:JAVA_HOME_21_X64 -and (Test-Path (Join-Path $env:JAVA_HOME_21_X64 "bin\java.exe"))) {
+            $env:JAVA_HOME = $env:JAVA_HOME_21_X64
+            $env:Path = "$($env:JAVA_HOME_21_X64)\bin;$env:Path"
+          }
+          java -version
           $tests = @(
             "test_launch_args_resolve.py",
             "test_frpc_autofetch.py",

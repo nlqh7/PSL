@@ -21,7 +21,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-TMP = Path(tempfile.mkdtemp(prefix="psl_pcl_ports_test_"))
+TMP = Path(tempfile.mkdtemp(prefix="psl_pcl_ports_test_")).resolve()
 os.environ["LOCALAPPDATA"] = str(TMP / "LocalAppData")
 os.environ["APPDATA"] = str(TMP / "AppDataRoaming")
 os.environ.pop("PSL_RUNTIME_ALLOW_LOOPBACK", None)
@@ -318,7 +318,7 @@ def test_find_and_download_java_runtime():
 
         def _probe_dl(path):
             p = str(path)
-            if str(dl_root) in p:
+            if str(dl_root.resolve()).lower() in str(Path(p).resolve()).lower():
                 return (21, 0, 13, 0)
             return orig_probe2(path)
 
@@ -351,7 +351,7 @@ def test_find_and_download_java_runtime():
             {"javaVersion": {"majorVersion": 21}}, "1.21.1", "fabric", "0.17.0",
             mc_root=dl_root, use_settings=False,
         )
-        assert out_ens[1] == 21 and str(dl_root) in str(out_ens[0]), out_ens
+        assert out_ens[1] == 21 and str(dl_root.resolve()).lower() in str(Path(out_ens[0]).resolve()).lower(), out_ens
     finally:
         client_runtime.fetch_json = orig_fj
         client_runtime._dl_file = orig_dl_file

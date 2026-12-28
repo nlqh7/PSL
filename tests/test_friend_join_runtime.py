@@ -28,7 +28,7 @@ import urllib.parse
 import zipfile
 from pathlib import Path
 
-TMP = Path(tempfile.mkdtemp(prefix="psl_friend_rt_test_"))
+TMP = Path(tempfile.mkdtemp(prefix="psl_friend_rt_test_")).resolve()
 _D_JAVA21 = Path(r"D:\Java21\jdk-21.0.13.1+2\bin\java.exe")
 JAVA21_HINT = str(_D_JAVA21) if _D_JAVA21.is_file() else (shutil.which("java") or "")
 os.environ["LOCALAPPDATA"] = str(TMP / "LocalAppData")

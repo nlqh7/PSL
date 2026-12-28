@@ -143,7 +143,7 @@ def setup_iso(tmp: Path):
 
 
 def main():
-    tmp = Path(tempfile.mkdtemp(prefix="mcsc_newfeat_"))
+    tmp = Path(tempfile.mkdtemp(prefix="mcsc_newfeat_")).resolve()
     try:
         mgr, srv = setup_iso(tmp)
         from server import net_dl, mod_ops, mod_catalog, pack_convert, skin_setup, sysinfo
