@@ -25,13 +25,15 @@ jobs:
       - name: Syntax check Python sources
         run: python -m compileall -q server tools tests server_client.py
 
+      - name: Install test-only Pillow for avatar security tests
+        run: python -m pip install --no-cache-dir Pillow
+
       - name: Run offline isolated tests (no frpc.exe / no network credentials required)
         shell: pwsh
         env:
           PYTHONIOENCODING: utf-8
           MCSC_NO_BROWSER: "1"
         run: |
-          $ErrorActionPreference = "Stop"
           $tests = @(
             "test_launch_args_resolve.py",
             "test_frpc_autofetch.py",
@@ -54,12 +56,17 @@ jobs:
             "test_feature_completion.py",
             "test_invite_clean.py"
           )
+          $failed = @()
           foreach ($t in $tests) {
             Write-Host "=== Running tests/$t ==="
             python "tests/$t"
             if ($LASTEXITCODE -ne 0) {
-              Write-Error "Test failed: $t (exit $LASTEXITCODE)"
-              exit $LASTEXITCODE
+              Write-Host "::error::Test failed: $t (exit $LASTEXITCODE)"
+              $failed += $t
             }
+          }
+          if ($failed.Count -gt 0) {
+            Write-Host ("Failed test files: " + ($failed -join ", "))
+            exit 1
           }
           Write-Host "All $($tests.Count) offline test scripts passed."
